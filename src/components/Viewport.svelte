@@ -6,11 +6,12 @@
   import { meshDataToGeometry, loadModel } from "../lib/3d/loader";
   import type { MeshData } from "../lib/3d/types";
   import { fitCameraToObject } from "../lib/3d/metrics";
+  import { createLatestRequest } from "../lib/3d/latestRequest";
   import {
     selectedPath, meshData, fileSize, renderMode, plateIndex,
     showGrid, showAxes, darkMode, status
   } from "../lib/stores/app";
-  import { readModelBytes, bytesToU8 } from "../lib/fs/tauriFs";
+  import { readModelBytes } from "../lib/fs/tauriFs";
   import { get } from "svelte/store";
 
   let canvas: HTMLCanvasElement;
@@ -20,6 +21,7 @@
   let path: string | null = null;
   let overlay = "No file loaded — pick a file from the tree or toolbar.";
   let data: MeshData | null = null;
+  const loadRequest = createLatestRequest();
 
   /** Multi-plate project currently loaded, else null. */
   $: plates = data?.plates && data.plates.length > 1 ? data.plates : null;
@@ -65,6 +67,7 @@
   const unsubs = [
     selectedPath.subscribe(async (p) => {
       path = p;
+      loadRequest.invalidate();
       if (!p || !handle) return;
       await openFile(p);
     }),
@@ -80,15 +83,17 @@
 
   async function openFile(p: string) {
     if (!handle) return;
+    const isCurrent = loadRequest.start();
     status.set({ state: "loading", message: `Loading ${p}…` });
     overlay = "Loading…";
     try {
-      const raw = await readModelBytes(p);
-      const bytes = bytesToU8(raw);
-      fileSize.set(bytes.length);
+      const bytes = await readModelBytes(p);
+      if (!isCurrent()) return;
       const ext = p.split(".").pop() ?? "";
       const loaded = await loadModel(bytes, ext);
+      if (!isCurrent()) return;
       data = loaded;
+      fileSize.set(bytes.length);
       meshData.set(loaded);
       if (isMultiPlate(loaded)) {
         // Multi-plate project: start on Plate 1, never on a merged view.
@@ -107,6 +112,7 @@
       }
       overlay = "";
     } catch (e) {
+      if (!isCurrent()) return;
       status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
       overlay = `Failed to load:\n${p}\n${String(e instanceof Error ? e.message : e)}`;
     }
@@ -125,6 +131,7 @@
   });
 
   onDestroy(() => {
+    loadRequest.invalidate();
     cancelAnimationFrame(raf);
     unsubs.forEach((u) => u());
     controls?.dispose();
