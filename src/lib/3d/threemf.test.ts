@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { zipSync } from "fflate";
 import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
 import { Mf3Adapter, parse3mfGeometryFallback } from "./loader";
@@ -51,12 +51,18 @@ const DANGLING_COMPONENT = `${SIMPLE}
 
 describe("3mf loading", () => {
   it("loads a valid 3mf", async () => {
-    const data = await new Mf3Adapter().load(make3mf(SIMPLE, "1"));
-    expect(data.triangleCount).toBe(1);
-    expect(data.vertexCount).toBe(3);
-    // Centered on the origin: original (0..10, 0..10, 0) shifts by (-5, -5, 0).
-    expect(data.bboxMin).toEqual([-5, -5, 0]);
-    expect(data.bboxMax).toEqual([5, 5, 0]);
+    const threeParse = vi.spyOn(ThreeMFLoader.prototype, "parse");
+    try {
+      const data = await new Mf3Adapter().load(make3mf(SIMPLE, "1"));
+      expect(threeParse).toHaveBeenCalledOnce();
+      expect(data.triangleCount).toBe(1);
+      expect(data.vertexCount).toBe(3);
+      // Centered on the origin: original (0..10, 0..10, 0) shifts by (-5, -5, 0).
+      expect(data.bboxMin).toEqual([-5, -5, 0]);
+      expect(data.bboxMax).toEqual([5, 5, 0]);
+    } finally {
+      threeParse.mockRestore();
+    }
   });
 
   it("raw ThreeMFLoader throws on the dangling component (reported crash)", () => {
