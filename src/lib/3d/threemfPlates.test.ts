@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { zipSync } from "fflate";
+import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
 import { Mf3Adapter } from "./loader";
 import { parse3mfProject } from "./threemfProject";
 
@@ -111,10 +112,16 @@ describe("bambu-style 3mf projects", () => {
   });
 
   it("adapter resolves the full project (three cannot read p:path)", async () => {
-    const data = await new Mf3Adapter().load(bambuBytes(true));
-    expect(data.sourceFormat).toBe("3mf");
-    expect(data.plates?.length).toBe(2);
-    expect(data.triangleCount).toBe(2);
+    const threeParse = vi.spyOn(ThreeMFLoader.prototype, "parse");
+    try {
+      const data = await new Mf3Adapter().load(bambuBytes(true));
+      expect(data.sourceFormat).toBe("3mf");
+      expect(data.plates?.length).toBe(2);
+      expect(data.triangleCount).toBe(2);
+      expect(threeParse).not.toHaveBeenCalled();
+    } finally {
+      threeParse.mockRestore();
+    }
   });
 
   it("merges into one plate when no plate config exists", () => {

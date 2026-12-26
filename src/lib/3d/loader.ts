@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
+import { unzipSync } from "fflate";
 import { parse3mfProject } from "./threemfProject";
 import { centerPositions } from "./metrics";
 export { centerPositions } from "./metrics";
@@ -118,8 +119,34 @@ export class ObjAdapter implements ModelAdapter {
   }
 }
 
+/** Detect Bambu-style multi-part projects without decompressing their contents. */
+function isBambuProject(bytes: Uint8Array): boolean {
+  let hasSettings = false;
+  let hasObjectPart = false;
+  try {
+    unzipSync(bytes, {
+      filter: ({ name }) => {
+        const path = name.toLowerCase();
+        if (path === "metadata/model_settings.config") hasSettings = true;
+        if (path.startsWith("3d/objects/") && path.endsWith(".model")) hasObjectPart = true;
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+  return hasSettings && hasObjectPart;
+}
+
 export class Mf3Adapter implements ModelAdapter {
   async load(bytes: Uint8Array): Promise<MeshData> {
+    if (isBambuProject(bytes)) {
+      try {
+        return parse3mfProject(bytes);
+      } catch {
+        // Preserve the standard loader as a fallback for unusual projects.
+      }
+    }
     try {
       const obj = new ThreeMFLoader().parse(
         bytes.buffer.slice(0) as ArrayBuffer
