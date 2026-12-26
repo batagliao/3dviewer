@@ -3,19 +3,21 @@ use serde::Serialize;
 use std::{
     collections::HashMap,
     fs::{self, File},
-    io::Write,
     path::Path,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
         Arc, Mutex,
     },
 };
 use tauri::{ipc::Response, State};
+#[path = "model_benchmark.rs"]
+mod benchmark;
 
 const MAX_FILE_BYTES: u64 = 500 * 1024 * 1024;
 #[derive(Default)]
 struct ModelSession {
     cancelled: Arc<AtomicBool>,
+    cancelled_prefetch: AtomicU32,
     project: Mutex<Option<Project<File>>>,
 }
 
@@ -59,13 +61,11 @@ fn encode_mesh(
     };
     let json = serde_json::to_vec(&header).map_err(|e| e.to_string())?;
     let json_len = u32::try_from(json.len()).map_err(|_| "Mesh metadata too large")?;
-    let mut data = Vec::new();
-    data.write_all(&json_len.to_le_bytes())
-        .map_err(|e| e.to_string())?;
+    let offset = (4 + json.len() + 3) & !3;
+    let mut data = Vec::with_capacity(offset + (header.positions_length + header.uvs_length) * 4);
+    data.extend_from_slice(&json_len.to_le_bytes());
     data.extend_from_slice(&json);
-    while data.len() % 4 != 0 {
-        data.push(0);
-    }
+    data.resize(offset, 0);
     for value in mesh.positions.iter().chain(mesh.uvs.iter().flatten()) {
         data.extend_from_slice(&value.to_le_bytes());
     }
@@ -85,7 +85,9 @@ pub async fn begin_model_load(
         .map_err(|_| "Model session lock poisoned")?
         .insert(session_id.clone(), session.clone());
     let worker_session = session.clone();
+    let measurement_session = session_id.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let mut measurement = benchmark::Measurement::new();
         let size = fs::metadata(&path).map_err(|e| e.to_string())?.len();
         if size > MAX_FILE_BYTES {
             return Err("File too large (>500MB)".into());
@@ -98,20 +100,29 @@ pub async fn begin_model_load(
         match ext.as_str() {
             "stl" | "obj" => {
                 let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+                measurement.stage("readMs");
                 let mesh = if ext == "stl" {
                     model::parse_stl(&bytes)?
                 } else {
                     model::parse_obj(&bytes)?
                 };
+                measurement.stage("parseMs");
                 if worker_session.cancelled.load(Ordering::Relaxed) {
                     return Err("Model loading cancelled".into());
                 }
-                Ok((encode_mesh(mesh, &ext, size, Vec::new())?, false))
+                let triangles = mesh.positions.len() / 9;
+                let geometry_bytes =
+                    (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
+                let response = encode_mesh(mesh, &ext, size, Vec::new())?;
+                measurement.stage("encodeMs");
+                measurement.finish(&measurement_session, 0, triangles, geometry_bytes);
+                Ok((response, false))
             }
             "3mf" => {
                 let file = File::open(&path).map_err(|e| e.to_string())?;
                 let mut project =
                     Project::open_cancellable(file, worker_session.cancelled.clone())?;
+                measurement.stage("openProjectMs");
                 let plates = project
                     .plates()
                     .iter()
@@ -121,17 +132,23 @@ pub async fn begin_model_load(
                     })
                     .collect::<Vec<_>>();
                 let mesh = project.load_plate(0)?;
+                measurement.stage("parseMs");
                 if worker_session.cancelled.load(Ordering::Relaxed) {
                     return Err("Model loading cancelled".into());
                 }
                 let keep_session = plates.len() > 1;
+                let triangles = mesh.positions.len() / 9;
+                let geometry_bytes =
+                    (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
                 let response = encode_mesh(mesh, "3mf", size, plates)?;
+                measurement.stage("encodeMs");
                 if keep_session {
                     *worker_session
                         .project
                         .lock()
                         .map_err(|_| "Model project lock poisoned")? = Some(project);
                 }
+                measurement.finish(&measurement_session, 0, triangles, geometry_bytes);
                 Ok((response, keep_session))
             }
             _ => Err(format!("Unsupported extension: {ext}")),
@@ -160,6 +177,7 @@ pub async fn begin_model_load(
 pub async fn load_model_plate(
     session_id: String,
     index: usize,
+    prefetch: Option<Prefetch>,
     sessions: State<'_, ModelSessions>,
 ) -> Result<Response, String> {
     let session = sessions
@@ -170,7 +188,13 @@ pub async fn load_model_plate(
         .cloned()
         .ok_or("Model session is no longer available")?;
     tauri::async_runtime::spawn_blocking(move || {
-        if session.cancelled.load(Ordering::Relaxed) {
+        let mut measurement = benchmark::Measurement::new();
+        let superseded = || {
+            prefetch.as_ref().is_some_and(|request| {
+                session.cancelled_prefetch.load(Ordering::Relaxed) >= request.id
+            })
+        };
+        if session.cancelled.load(Ordering::Relaxed) || superseded() {
             return Err("Model loading cancelled".into());
         }
         let mesh = session
@@ -179,14 +203,54 @@ pub async fn load_model_plate(
             .map_err(|_| "Model project lock poisoned")?
             .as_mut()
             .ok_or("Model session is not ready")?
-            .load_plate(index)?;
-        if session.cancelled.load(Ordering::Relaxed) {
+            .load_plate_cancellable(index, superseded)?;
+        measurement.stage("parseMs");
+        if session.cancelled.load(Ordering::Relaxed) || superseded() {
             return Err("Model loading cancelled".into());
         }
-        encode_mesh(mesh, "3mf", 0, Vec::new())
+        let triangles = mesh.positions.len() / 9;
+        let geometry_bytes = (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
+        // Also reserve space for the client-side normals and the packet header.
+        if prefetch.as_ref().is_some_and(|request| {
+            geometry_bytes + mesh.positions.len() * 4 + 4096 > request.budget_bytes
+        }) {
+            return Err("Plate exceeds prefetch budget".into());
+        }
+        let response = encode_mesh(mesh, "3mf", 0, Vec::new())?;
+        measurement.stage("encodeMs");
+        if session.cancelled.load(Ordering::Relaxed) || superseded() {
+            return Err("Model loading cancelled".into());
+        }
+        measurement.finish(&session_id, index, triangles, geometry_bytes);
+        Ok(response)
     })
     .await
     .map_err(|e| format!("Plate loading task failed: {e}"))?
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Prefetch {
+    id: u32,
+    budget_bytes: usize,
+}
+
+#[tauri::command]
+pub fn cancel_model_prefetch(
+    session_id: String,
+    id: u32,
+    sessions: State<'_, ModelSessions>,
+) -> Result<(), String> {
+    if let Some(session) = sessions
+        .0
+        .lock()
+        .map_err(|_| "Model session lock poisoned")?
+        .get(&session_id)
+    {
+        // Also covers cancel arriving before its load command.
+        session.cancelled_prefetch.fetch_max(id, Ordering::Relaxed);
+    }
+    Ok(())
 }
 
 #[tauri::command]

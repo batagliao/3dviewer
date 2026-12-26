@@ -7,13 +7,13 @@ export interface PlateMesh {
   triangleCount: number;
   /** transformed, non-indexed positions for this plate */
   positions: Float32Array;
-  /** False until the background loader has finished this plate. */
+  /** False when geometry for this plate has not been published or was evicted. */
   loaded?: boolean;
   error?: string;
 }
 
 export interface MeshData {
-  /** For progressive multi-plate projects this is the first plate; use plates for each mesh. */
+  /** Active mesh positions in the viewport, or merged positions from standalone adapters. */
   positions: Float32Array;
   normals?: Float32Array;
   uvs?: Float32Array;

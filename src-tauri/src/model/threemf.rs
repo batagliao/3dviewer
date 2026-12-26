@@ -16,6 +16,7 @@ use zip::ZipArchive;
 
 const MAX_PART_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_DEPTH: usize = 128;
+const PARSED_GEOMETRY_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy)]
 struct Transform([f32; 12]);
@@ -41,9 +42,13 @@ impl Transform {
         Self(matrix)
     }
 
-    fn apply(&self, source: &[f32]) -> Vec<f32> {
+    fn append(&self, source: &[f32], result: &mut Vec<f32>) {
+        if self.0 == Self::identity().0 {
+            result.extend_from_slice(source);
+            return;
+        }
         let t = self.0;
-        let mut result = Vec::with_capacity(source.len());
+        result.reserve(source.len());
         for v in source.chunks_exact(3) {
             result.extend_from_slice(&[
                 t[0] * v[0] + t[3] * v[1] + t[6] * v[2] + t[9],
@@ -51,7 +56,6 @@ impl Transform {
                 t[2] * v[0] + t[5] * v[1] + t[8] * v[2] + t[11],
             ]);
         }
-        result
     }
 }
 
@@ -106,6 +110,8 @@ pub struct PlateInfo {
 struct ModelFile {
     objects: HashMap<String, Object>,
     build: Vec<BuildItem>,
+    geometry_bytes: usize,
+    last_used: u64,
 }
 
 fn normalized_path(path: &str) -> String {
@@ -162,9 +168,31 @@ fn attrs<R: BufRead>(
     Ok(result)
 }
 
-fn number(map: &HashMap<String, String>, name: &str) -> Result<f32, String> {
-    let value = map
-        .get(name)
+// Vertex/triangle tags dominate large projects. Keep their fixed attributes on
+// the stack and borrow plain XML values instead of allocating a map per tag.
+fn fixed_attrs<'a, R: BufRead, const N: usize>(
+    reader: &Reader<R>,
+    element: &'a BytesStart<'_>,
+    names: [&[u8]; N],
+) -> Result<[Option<std::borrow::Cow<'a, str>>; N], String> {
+    let mut values = std::array::from_fn(|_| None);
+    for attr in element.attributes().with_checks(false) {
+        let attr = attr.map_err(|e| format!("Invalid XML attribute: {e}"))?;
+        let value = attr
+            .decode_and_unescape_value(reader.decoder())
+            .map_err(|e| format!("Invalid XML attribute value: {e}"))?;
+        if let Some(index) = names
+            .iter()
+            .position(|name| attr.key.local_name().as_ref().eq_ignore_ascii_case(name))
+        {
+            values[index] = Some(value);
+        }
+    }
+    Ok(values)
+}
+
+fn number(value: Option<&str>, name: &str) -> Result<f32, String> {
+    let value = value
         .ok_or_else(|| format!("Missing {name} attribute"))?
         .parse::<f32>()
         .map_err(|_| format!("Invalid {name} attribute"))?;
@@ -174,7 +202,7 @@ fn number(map: &HashMap<String, String>, name: &str) -> Result<f32, String> {
     Ok(value)
 }
 
-fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile, String> {
+fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<ModelFile, String> {
     let mut reader = Reader::from_reader(input);
     let mut buffer = Vec::new();
     let mut file = ModelFile::default();
@@ -187,7 +215,7 @@ fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile
     let mut event_count = 0usize;
     loop {
         event_count += 1;
-        if event_count % 4096 == 0 && cancelled.load(Ordering::Relaxed) {
+        if event_count % 4096 == 0 && cancelled() {
             return Err("Model loading cancelled".into());
         }
         match reader
@@ -217,15 +245,22 @@ fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile
                     }
                     b"build" => in_build = true,
                     b"vertex" if current.is_some() => {
-                        let a = attrs(&reader, &element)?;
-                        vertices.push([number(&a, "x")?, number(&a, "y")?, number(&a, "z")?]);
+                        let [x, y, z] = fixed_attrs(&reader, &element, [b"x", b"y", b"z"])?;
+                        vertices.push([
+                            number(x.as_deref(), "x")?,
+                            number(y.as_deref(), "y")?,
+                            number(z.as_deref(), "z")?,
+                        ]);
                     }
                     b"triangle" if current.is_some() => {
-                        let a = attrs(&reader, &element)?;
+                        let [v1, v2, v3, pid, p1, p2, p3] = fixed_attrs(
+                            &reader,
+                            &element,
+                            [b"v1", b"v2", b"v3", b"pid", b"p1", b"p2", b"p3"],
+                        )?;
                         let previous_triangles = positions.len() / 9;
-                        for key in ["v1", "v2", "v3"] {
-                            let index: usize = a
-                                .get(key)
+                        for value in [v1, v2, v3] {
+                            let index: usize = value
                                 .ok_or("Missing triangle index")?
                                 .parse()
                                 .map_err(|_| "Invalid triangle index")?;
@@ -234,17 +269,13 @@ fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile
                             );
                         }
                         let object = &mut current.as_mut().unwrap().1;
-                        let pid = a
-                            .get("pid")
-                            .and_then(|v| v.parse().ok())
-                            .or(object.default_pid);
+                        let pid = pid.and_then(|v| v.parse().ok()).or(object.default_pid);
                         if let Some(pid) = pid {
-                            let p1 = a
-                                .get("p1")
+                            let p1 = p1
                                 .and_then(|v| v.parse().ok())
                                 .unwrap_or(object.default_pindex);
-                            let p2 = a.get("p2").and_then(|v| v.parse().ok()).unwrap_or(p1);
-                            let p3 = a.get("p3").and_then(|v| v.parse().ok()).unwrap_or(p1);
+                            let p2 = p2.and_then(|v| v.parse().ok()).unwrap_or(p1);
+                            let p3 = p3.and_then(|v| v.parse().ok()).unwrap_or(p1);
                             object.triangle_properties.resize(previous_triangles, None);
                             object.triangle_properties.push(Some(TriangleProperty {
                                 pid,
@@ -263,11 +294,10 @@ fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile
                     }
                     b"tex2coord" if texture_group.is_some() => {
                         let a = attrs(&reader, &element)?;
-                        texture_group
-                            .as_mut()
-                            .unwrap()
-                            .1
-                            .push([number(&a, "u")?, number(&a, "v")?]);
+                        texture_group.as_mut().unwrap().1.push([
+                            number(a.get("u").map(String::as_str), "u")?,
+                            number(a.get("v").map(String::as_str), "v")?,
+                        ]);
                     }
                     b"component" if current.is_some() => {
                         let a = attrs(&reader, &element)?;
@@ -353,6 +383,15 @@ fn parse_model<R: BufRead>(input: R, cancelled: &AtomicBool) -> Result<ModelFile
         object.triangle_properties.clear();
         object.triangle_properties.shrink_to_fit();
     }
+    file.geometry_bytes = file
+        .objects
+        .values()
+        .filter_map(|object| object.mesh.as_ref())
+        .map(|mesh| {
+            (mesh.positions.capacity() + mesh.uvs.as_ref().map_or(0, Vec::capacity))
+                * size_of::<f32>()
+        })
+        .sum();
     Ok(file)
 }
 
@@ -463,6 +502,7 @@ pub struct Project<R: Read + Seek> {
     plates: Vec<PlateInfo>,
     assembled: HashMap<(String, String), Transform>,
     local_cache: HashMap<(String, String), Arc<Geometry>>,
+    file_access: u64,
     cancelled: Arc<AtomicBool>,
 }
 
@@ -532,9 +572,11 @@ impl<R: Read + Seek> Project<R> {
             plates,
             assembled,
             local_cache: HashMap::new(),
+            file_access: 0,
             cancelled,
         };
-        project.load_file(&root)?;
+        let cancelled = project.cancelled.clone();
+        project.load_file(&root, &|| cancelled.load(Ordering::Relaxed))?;
         if project.plates.is_empty() {
             let mut counts: HashMap<&str, usize> = HashMap::new();
             let instances = project.files[&root]
@@ -563,11 +605,13 @@ impl<R: Read + Seek> Project<R> {
         &self.plates
     }
 
-    fn load_file(&mut self, path: &str) -> Result<(), String> {
-        if self.cancelled.load(Ordering::Relaxed) {
+    fn load_file(&mut self, path: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+        if cancelled() {
             return Err("Model loading cancelled".into());
         }
-        if self.files.contains_key(path) {
+        self.file_access += 1;
+        if let Some(file) = self.files.get_mut(path) {
+            file.last_used = self.file_access;
             return Ok(());
         }
         let index = *self
@@ -578,15 +622,43 @@ impl<R: Read + Seek> Project<R> {
         if entry.size() > MAX_PART_BYTES {
             return Err(format!("3MF model part too large: {path}"));
         }
-        let file = parse_model(BufReader::new(entry), &self.cancelled)?;
+        let mut file = parse_model(BufReader::new(entry), cancelled)?;
+        file.last_used = self.file_access;
         self.files.insert(path.to_string(), file);
         Ok(())
+    }
+
+    fn trim_parsed_geometry(&mut self) {
+        let mut bytes = self
+            .files
+            .values()
+            .map(|file| file.geometry_bytes)
+            .sum::<usize>();
+        if bytes <= PARSED_GEOMETRY_CACHE_BYTES {
+            return;
+        }
+        let mut parts: Vec<_> = self
+            .files
+            .iter()
+            .filter(|(path, file)| **path != self.root && file.geometry_bytes != 0)
+            .map(|(path, file)| (file.last_used, path.clone()))
+            .collect();
+        parts.sort_unstable();
+        for (_, path) in parts {
+            if bytes <= PARSED_GEOMETRY_CACHE_BYTES {
+                break;
+            }
+            if let Some(file) = self.files.remove(&path) {
+                bytes -= file.geometry_bytes;
+            }
+        }
     }
 
     fn find_object(
         &mut self,
         id: &str,
         hint: Option<&str>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<Option<(String, Object)>, String> {
         let mut candidates = Vec::new();
         if let Some(hint) = hint {
@@ -603,7 +675,7 @@ impl<R: Read + Seek> Project<R> {
             if !self.paths.contains_key(&path) {
                 continue;
             }
-            self.load_file(&path)?;
+            self.load_file(&path, cancelled)?;
             if let Some(object) = self.files[&path].objects.get(id) {
                 return Ok(Some((path, object.clone())));
             }
@@ -616,16 +688,20 @@ impl<R: Read + Seek> Project<R> {
         id: &str,
         hint: Option<&str>,
         seen: &mut HashSet<(String, String)>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<Option<Arc<Geometry>>, String> {
-        if self.cancelled.load(Ordering::Relaxed) {
+        if cancelled() {
             return Err("Model loading cancelled".into());
         }
         if seen.len() >= MAX_DEPTH {
             return Err("3MF component nesting too deep".into());
         }
-        let Some((path, object)) = self.find_object(id, hint)? else {
+        let Some((path, object)) = self.find_object(id, hint, cancelled)? else {
             return Ok(None);
         };
+        if object.components.is_empty() {
+            return Ok(object.mesh);
+        }
         let key = (path, id.to_string());
         if let Some(cached) = self.local_cache.get(&key) {
             return Ok(Some(cached.clone()));
@@ -638,10 +714,12 @@ impl<R: Read + Seek> Project<R> {
         let mut all_have_uvs = !has_geometry || geometry.uvs.is_some();
         let mut uvs = geometry.uvs.take().unwrap_or_default();
         for component in &object.components {
-            if let Some(local) = self.resolve(&component.id, component.path.as_deref(), seen)? {
-                geometry
-                    .positions
-                    .extend(component.transform.apply(&local.positions));
+            if let Some(local) =
+                self.resolve(&component.id, component.path.as_deref(), seen, cancelled)?
+            {
+                component
+                    .transform
+                    .append(&local.positions, &mut geometry.positions);
                 has_geometry = true;
                 if let Some(local_uvs) = &local.uvs {
                     uvs.extend_from_slice(local_uvs);
@@ -663,6 +741,25 @@ impl<R: Read + Seek> Project<R> {
     }
 
     pub fn load_plate(&mut self, index: usize) -> Result<Mesh, String> {
+        self.load_plate_cancellable(index, || false)
+    }
+
+    pub(crate) fn load_plate_cancellable(
+        &mut self,
+        index: usize,
+        request_cancelled: impl Fn() -> bool,
+    ) -> Result<Mesh, String> {
+        let session_cancelled = self.cancelled.clone();
+        let cancelled = || session_cancelled.load(Ordering::Relaxed) || request_cancelled();
+        let result = self.build_plate(index, &cancelled);
+        // Resolved assemblies are temporary; keep only a bounded cache of the
+        // original parsed parts between requests.
+        self.local_cache.clear();
+        self.trim_parsed_geometry();
+        result
+    }
+
+    fn build_plate(&mut self, index: usize, cancelled: &dyn Fn() -> bool) -> Result<Mesh, String> {
         let plate = self
             .plates
             .get(index)
@@ -673,7 +770,8 @@ impl<R: Read + Seek> Project<R> {
         let mut all_have_uvs = true;
         let root_build = self.files[&self.root].build.clone();
         for inst in &plate.instances {
-            let Some(mesh) = self.resolve(&inst.object_id, None, &mut HashSet::new())? else {
+            let Some(mesh) = self.resolve(&inst.object_id, None, &mut HashSet::new(), cancelled)?
+            else {
                 continue;
             };
             let transform = self
@@ -692,7 +790,7 @@ impl<R: Read + Seek> Project<R> {
                         .map(|b| b.transform)
                 })
                 .unwrap_or_else(Transform::identity);
-            positions.extend(transform.apply(&mesh.positions));
+            transform.append(&mesh.positions, &mut positions);
             if let Some(values) = &mesh.uvs {
                 uvs.extend_from_slice(values);
             } else {
@@ -701,7 +799,7 @@ impl<R: Read + Seek> Project<R> {
         }
         if positions.is_empty() && self.plates.len() == 1 {
             for path in self.model_paths.clone() {
-                self.load_file(&path)?;
+                self.load_file(&path, cancelled)?;
                 for object in self.files[&path].objects.values() {
                     if let Some(mesh) = &object.mesh {
                         positions.extend_from_slice(&mesh.positions);
@@ -713,6 +811,9 @@ impl<R: Read + Seek> Project<R> {
                     }
                 }
             }
+        }
+        if cancelled() {
+            return Err("Model loading cancelled".into());
         }
         Mesh::centered(positions, all_have_uvs.then_some(uvs))
     }
@@ -778,6 +879,22 @@ mod tests {
     }
 
     #[test]
+    fn evicts_inactive_parts_without_losing_the_root_or_plate_metadata() {
+        let mut project = Project::open(Cursor::new(project_bytes())).unwrap();
+        let first = project.load_plate(0).unwrap();
+        project
+            .files
+            .get_mut("3d/objects/a.model")
+            .unwrap()
+            .geometry_bytes = PARSED_GEOMETRY_CACHE_BYTES;
+        project.load_plate(1).unwrap();
+        assert!(!project.files.contains_key("3d/objects/a.model"));
+        assert!(project.files.contains_key(&project.root));
+        assert!(project.local_cache.is_empty());
+        assert_eq!(project.load_plate(0).unwrap(), first);
+    }
+
+    #[test]
     fn rejects_invalid_input_and_bad_plate() {
         assert!(Project::open(Cursor::new(b"not zip")).is_err());
         let mut project = Project::open(Cursor::new(project_bytes())).unwrap();
@@ -793,6 +910,17 @@ mod tests {
         assert!(project.load_plate(0).unwrap_err().contains("cancelled"));
     }
 
+    #[test]
+    fn cancelling_a_prefetch_keeps_the_project_available_for_foreground_requests() {
+        let mut project = Project::open(Cursor::new(project_bytes())).unwrap();
+        assert!(project
+            .load_plate_cancellable(0, || true)
+            .unwrap_err()
+            .contains("cancelled"));
+        assert_eq!(project.files.len(), 1);
+        assert!(project.local_cache.is_empty());
+        assert_eq!(project.load_plate(1).unwrap().positions.len(), 9);
+    }
     #[test]
     fn preserves_distinct_build_transforms_for_repeated_objects() {
         let model = r#"<model><resources><object id="1"><mesh><vertices>

@@ -1,0 +1,1046 @@
+[
+  {
+    "path": "samples/big_stl_file.stl",
+    "round": 1,
+    "session": "9c0df77b-44f7-4342-9942-8697b9fb280f",
+    "fileBytes": 36819544,
+    "plateCount": 1,
+    "triangles": [
+      113742
+    ],
+    "firstGpuCompleteMs": 348.89999997615814,
+    "firstPresentationOpportunityMs": 349.2999999523163,
+    "allPlatesMs": 351.2999999523163,
+    "firstGeometry": {
+      "copyMs": 0.699999988079071,
+      "normalsMs": 9.5,
+      "fitAndSetMs": 3,
+      "renderSubmitMs": 76,
+      "gpuReadbackMs": 1.5,
+      "geometryAndFirstRenderMs": 90.69999998807907
+    },
+    "largestPlate": 0,
+    "largestGeometry": {
+      "copyMs": 0.5,
+      "normalsMs": 5.900000035762787,
+      "fitAndSetMs": 2.399999976158142,
+      "renderSubmitMs": 5.5,
+      "gpuReadbackMs": 5.600000023841858,
+      "geometryAndFirstRenderMs": 19.900000035762787
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 257.9000000357628,
+        "decodeMs": 0.19999998807907104,
+        "responseBytes": 4094896
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.9769636858103,
+      "intervalMedianMs": 6.900000000000091,
+      "intervalP95Ms": 7.099999999999909,
+      "submitMedianMs": 0.10000002384185791,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.9884809215263,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7.099999999999454,
+      "submitMedianMs": 0.10000002384185791,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.9769636858103,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7.099999999999454,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.10000002384185791
+    },
+    "backgroundFrames": 0,
+    "retainedGeometryBytes": 4094712,
+    "activeGeometryBytes": 8189424,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 113742,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 240349184,
+      "peakPrivateBytes": 310960128,
+      "peakLoadingPrivateBytes": 285913088,
+      "peakWorkingSetBytes": 436633600,
+      "peakNativePrivateBytes": 46804992,
+      "sampleCount": 30,
+      "maxSampleGapMs": 250,
+      "nativePid": 36836
+    },
+    "native": [
+      {
+        "geometryBytes": 4094712,
+        "plate": 0,
+        "session": "9c0df77b-44f7-4342-9942-8697b9fb280f",
+        "stages": {
+          "encodeMs": 1.9485,
+          "parseMs": 215.7463,
+          "readMs": 6.8831999999999995
+        },
+        "triangles": 113742,
+        "workerMs": 224.58040000000003
+      }
+    ],
+    "startedAt": 1798325411425,
+    "endedAt": 1798325416180
+  },
+  {
+    "path": "samples/big_stl_file.stl",
+    "round": 2,
+    "session": "9b56acd3-6a5c-46b2-9a4d-6b304ec633e9",
+    "fileBytes": 36819544,
+    "plateCount": 1,
+    "triangles": [
+      113742
+    ],
+    "firstGpuCompleteMs": 267.5999999642372,
+    "firstPresentationOpportunityMs": 267.89999997615814,
+    "allPlatesMs": 269.69999998807907,
+    "firstGeometry": {
+      "copyMs": 0.3999999761581421,
+      "normalsMs": 9.800000011920929,
+      "fitAndSetMs": 3,
+      "renderSubmitMs": 20,
+      "gpuReadbackMs": 1.5,
+      "geometryAndFirstRenderMs": 34.799999952316284
+    },
+    "largestPlate": 0,
+    "largestGeometry": {
+      "copyMs": 0.6000000238418579,
+      "normalsMs": 5.800000011920929,
+      "fitAndSetMs": 2.5,
+      "renderSubmitMs": 5.5,
+      "gpuReadbackMs": 6.899999976158142,
+      "geometryAndFirstRenderMs": 21.30000001192093
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 232.60000002384186,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 4094896
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.9769636858103,
+      "intervalMedianMs": 6.900000000000091,
+      "intervalP95Ms": 7,
+      "submitMedianMs": 0.10000002384185791,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.96544829240986,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7.099999999999454,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.10000002384185791
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.97696368581018,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7.099999999999454,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.10000002384185791
+    },
+    "backgroundFrames": 0,
+    "retainedGeometryBytes": 4094712,
+    "activeGeometryBytes": 8189424,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 113742,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 231899136,
+      "peakPrivateBytes": 303976448,
+      "peakLoadingPrivateBytes": 278302720,
+      "peakWorkingSetBytes": 430231552,
+      "peakNativePrivateBytes": 50462720,
+      "sampleCount": 31,
+      "maxSampleGapMs": 230,
+      "nativePid": 38152
+    },
+    "native": [
+      {
+        "geometryBytes": 4094712,
+        "plate": 0,
+        "session": "9b56acd3-6a5c-46b2-9a4d-6b304ec633e9",
+        "stages": {
+          "encodeMs": 1.7661,
+          "parseMs": 193.81609999999998,
+          "readMs": 6.6255999999999995
+        },
+        "triangles": 113742,
+        "workerMs": 202.2099
+      }
+    ],
+    "startedAt": 1798325418623,
+    "endedAt": 1798325423306
+  },
+  {
+    "path": "samples/big_stl_file.stl",
+    "round": 3,
+    "session": "fa450c79-4235-4b62-b5d6-b82d3ef30b49",
+    "fileBytes": 36819544,
+    "plateCount": 1,
+    "triangles": [
+      113742
+    ],
+    "firstGpuCompleteMs": 268.5,
+    "firstPresentationOpportunityMs": 268.80000001192093,
+    "allPlatesMs": 270.60000002384186,
+    "firstGeometry": {
+      "copyMs": 0.3999999761581421,
+      "normalsMs": 9.800000011920929,
+      "fitAndSetMs": 2.900000035762787,
+      "renderSubmitMs": 19.899999976158142,
+      "gpuReadbackMs": 1.300000011920929,
+      "geometryAndFirstRenderMs": 34.39999997615814
+    },
+    "largestPlate": 0,
+    "largestGeometry": {
+      "copyMs": 0.3999999761581421,
+      "normalsMs": 5.899999976158142,
+      "fitAndSetMs": 2.200000047683716,
+      "renderSubmitMs": 5.5,
+      "gpuReadbackMs": 6.899999976158142,
+      "geometryAndFirstRenderMs": 21
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 233.9000000357628,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 4094896
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.97696368581023,
+      "intervalMedianMs": 6.900000000000091,
+      "intervalP95Ms": 7.099999999999909,
+      "submitMedianMs": 0.10000002384185791,
+      "submitP95Ms": 0.20000004768371582
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.9769636858103,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7.099999999999454,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.98848092152625,
+      "intervalMedianMs": 6.900000000000546,
+      "intervalP95Ms": 7,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "backgroundFrames": 0,
+    "retainedGeometryBytes": 4094712,
+    "activeGeometryBytes": 8189424,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 113742,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 289497088,
+      "peakPrivateBytes": 350404608,
+      "peakLoadingPrivateBytes": 334487552,
+      "peakWorkingSetBytes": 440315904,
+      "peakNativePrivateBytes": 50393088,
+      "sampleCount": 31,
+      "maxSampleGapMs": 280,
+      "nativePid": 39008
+    },
+    "native": [
+      {
+        "geometryBytes": 4094712,
+        "plate": 0,
+        "session": "fa450c79-4235-4b62-b5d6-b82d3ef30b49",
+        "stages": {
+          "encodeMs": 1.7248,
+          "parseMs": 195.76160000000002,
+          "readMs": 6.4535
+        },
+        "triangles": 113742,
+        "workerMs": 203.9417
+      }
+    ],
+    "startedAt": 1798325425906,
+    "endedAt": 1798325430592
+  },
+  {
+    "path": "samples/big_bambu_3mf_file.3mf",
+    "round": 1,
+    "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+    "fileBytes": 67541889,
+    "plateCount": 9,
+    "triangles": [
+      452010,
+      846223,
+      40,
+      1205560,
+      323906,
+      224,
+      44348,
+      391724,
+      1223630
+    ],
+    "firstGpuCompleteMs": 604.3000000119209,
+    "firstPresentationOpportunityMs": 605,
+    "allPlatesMs": 5834.899999976158,
+    "firstGeometry": {
+      "copyMs": 2.899999976158142,
+      "normalsMs": 31.899999976158142,
+      "fitAndSetMs": 10.200000047683716,
+      "renderSubmitMs": 42.299999952316284,
+      "gpuReadbackMs": 3.100000023841858,
+      "geometryAndFirstRenderMs": 90.5
+    },
+    "largestPlate": 8,
+    "largestGeometry": {
+      "copyMs": 4.699999988079071,
+      "normalsMs": 65.60000002384186,
+      "fitAndSetMs": 23.899999976158142,
+      "renderSubmitMs": 70.30000001192093,
+      "gpuReadbackMs": 27.600000023841858,
+      "geometryAndFirstRenderMs": 192.19999998807907
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 513.6999999880791,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 16272856
+      },
+      {
+        "plate": 1,
+        "invokeMs": 1082.699999988079,
+        "decodeMs": 0,
+        "responseBytes": 30464204
+      },
+      {
+        "plate": 2,
+        "invokeMs": 4.100000023841858,
+        "decodeMs": 0,
+        "responseBytes": 1612
+      },
+      {
+        "plate": 3,
+        "invokeMs": 1598.2999999523163,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 43400340
+      },
+      {
+        "plate": 4,
+        "invokeMs": 402.60000002384186,
+        "decodeMs": 0,
+        "responseBytes": 11660788
+      },
+      {
+        "plate": 5,
+        "invokeMs": 2.199999988079071,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 8236
+      },
+      {
+        "plate": 6,
+        "invokeMs": 66.80000001192093,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 1596704
+      },
+      {
+        "plate": 7,
+        "invokeMs": 501.60000002384186,
+        "decodeMs": 0,
+        "responseBytes": 14102244
+      },
+      {
+        "plate": 8,
+        "invokeMs": 1549.1000000238419,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 44050860
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.9654482924098,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.099999999998545,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.9654482924097,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.100000000000364,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.96544829240992,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.099999999998545,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "backgroundFrames": 743,
+    "retainedGeometryBytes": 161555940,
+    "activeGeometryBytes": 88101360,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 1223630,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 292884480,
+      "peakPrivateBytes": 1473441792,
+      "peakLoadingPrivateBytes": 1473441792,
+      "peakWorkingSetBytes": 1403506688,
+      "peakNativePrivateBytes": 1014566912,
+      "sampleCount": 62,
+      "maxSampleGapMs": 339,
+      "nativePid": 33008
+    },
+    "native": [
+      {
+        "geometryBytes": 16272360,
+        "plate": 0,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 9.0509,
+          "openProjectMs": 1.3404,
+          "parseMs": 385.5887
+        },
+        "triangles": 452010,
+        "workerMs": 395.9926
+      },
+      {
+        "geometryBytes": 30464028,
+        "plate": 1,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 22.898000000000003,
+          "parseMs": 865.2283
+        },
+        "triangles": 846223,
+        "workerMs": 888.1320000000001
+      },
+      {
+        "geometryBytes": 1440,
+        "plate": 2,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 0.007500000000000001,
+          "parseMs": 0.3169
+        },
+        "triangles": 40,
+        "workerMs": 0.3254
+      },
+      {
+        "geometryBytes": 43400160,
+        "plate": 3,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 24.8197,
+          "parseMs": 1267.7946
+        },
+        "triangles": 1205560,
+        "workerMs": 1292.6291
+      },
+      {
+        "geometryBytes": 11660616,
+        "plate": 4,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 6.3389,
+          "parseMs": 312.184
+        },
+        "triangles": 323906,
+        "workerMs": 318.5331
+      },
+      {
+        "geometryBytes": 8064,
+        "plate": 5,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 0.0067,
+          "parseMs": 0.2722
+        },
+        "triangles": 224,
+        "workerMs": 0.2795
+      },
+      {
+        "geometryBytes": 1596528,
+        "plate": 6,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 0.9049,
+          "parseMs": 52.015899999999995
+        },
+        "triangles": 44348,
+        "workerMs": 52.9229
+      },
+      {
+        "geometryBytes": 14102064,
+        "plate": 7,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 10.2335,
+          "parseMs": 385.75
+        },
+        "triangles": 391724,
+        "workerMs": 395.9916
+      },
+      {
+        "geometryBytes": 44050680,
+        "plate": 8,
+        "session": "75b0921f-0ef4-4fb1-b16b-de8b09bb004a",
+        "stages": {
+          "encodeMs": 26.6767,
+          "parseMs": 1276.2124
+        },
+        "triangles": 1223630,
+        "workerMs": 1302.9154
+      }
+    ],
+    "startedAt": 1798325433113,
+    "endedAt": 1798325443518
+  },
+  {
+    "path": "samples/big_bambu_3mf_file.3mf",
+    "round": 2,
+    "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+    "fileBytes": 67541889,
+    "plateCount": 9,
+    "triangles": [
+      452010,
+      846223,
+      40,
+      1205560,
+      323906,
+      224,
+      44348,
+      391724,
+      1223630
+    ],
+    "firstGpuCompleteMs": 616.5999999642372,
+    "firstPresentationOpportunityMs": 617,
+    "allPlatesMs": 5740.300000011921,
+    "firstGeometry": {
+      "copyMs": 2.5,
+      "normalsMs": 26.5,
+      "fitAndSetMs": 9.699999988079071,
+      "renderSubmitMs": 39.80000001192093,
+      "gpuReadbackMs": 2.699999988079071,
+      "geometryAndFirstRenderMs": 81.29999995231628
+    },
+    "largestPlate": 8,
+    "largestGeometry": {
+      "copyMs": 4.900000035762787,
+      "normalsMs": 66.79999995231628,
+      "fitAndSetMs": 25,
+      "renderSubmitMs": 69.60000002384186,
+      "gpuReadbackMs": 27.19999998807907,
+      "geometryAndFirstRenderMs": 193.60000002384186
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 535.0999999642372,
+        "decodeMs": 0.20000004768371582,
+        "responseBytes": 16272856
+      },
+      {
+        "plate": 1,
+        "invokeMs": 1080.3999999761581,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 30464204
+      },
+      {
+        "plate": 2,
+        "invokeMs": 3.699999988079071,
+        "decodeMs": 0,
+        "responseBytes": 1612
+      },
+      {
+        "plate": 3,
+        "invokeMs": 1511.8999999761581,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 43400340
+      },
+      {
+        "plate": 4,
+        "invokeMs": 413.10000002384186,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 11660788
+      },
+      {
+        "plate": 5,
+        "invokeMs": 2.100000023841858,
+        "decodeMs": 0,
+        "responseBytes": 8236
+      },
+      {
+        "plate": 6,
+        "invokeMs": 57.5,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 1596704
+      },
+      {
+        "plate": 7,
+        "invokeMs": 505.5,
+        "decodeMs": 0,
+        "responseBytes": 14102244
+      },
+      {
+        "plate": 8,
+        "invokeMs": 1529.800000011921,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 44050860
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.96544829240992,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.100000000000364,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.96544829240992,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.100000000000364,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.9769636858104,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.100000000000364,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "backgroundFrames": 729,
+    "retainedGeometryBytes": 161555940,
+    "activeGeometryBytes": 88101360,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 1223630,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 291700736,
+      "peakPrivateBytes": 1222479872,
+      "peakLoadingPrivateBytes": 1222479872,
+      "peakWorkingSetBytes": 1168498688,
+      "peakNativePrivateBytes": 755019776,
+      "sampleCount": 61,
+      "maxSampleGapMs": 298,
+      "nativePid": 3988
+    },
+    "native": [
+      {
+        "geometryBytes": 16272360,
+        "plate": 0,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 9.781400000000001,
+          "openProjectMs": 1.3147,
+          "parseMs": 404.2847
+        },
+        "triangles": 452010,
+        "workerMs": 415.3886
+      },
+      {
+        "geometryBytes": 30464028,
+        "plate": 1,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 17.9683,
+          "parseMs": 831.4947999999999
+        },
+        "triangles": 846223,
+        "workerMs": 849.4773
+      },
+      {
+        "geometryBytes": 1440,
+        "plate": 2,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 0.0092,
+          "parseMs": 0.26449999999999996
+        },
+        "triangles": 40,
+        "workerMs": 0.2745
+      },
+      {
+        "geometryBytes": 43400160,
+        "plate": 3,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 19.164,
+          "parseMs": 1189.5431
+        },
+        "triangles": 1205560,
+        "workerMs": 1208.7177
+      },
+      {
+        "geometryBytes": 11660616,
+        "plate": 4,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 8.1166,
+          "parseMs": 319.14189999999996
+        },
+        "triangles": 323906,
+        "workerMs": 327.26640000000003
+      },
+      {
+        "geometryBytes": 8064,
+        "plate": 5,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 0.007700000000000001,
+          "parseMs": 0.2594
+        },
+        "triangles": 224,
+        "workerMs": 0.268
+      },
+      {
+        "geometryBytes": 1596528,
+        "plate": 6,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 0.9396,
+          "parseMs": 42.526599999999995
+        },
+        "triangles": 44348,
+        "workerMs": 43.4685
+      },
+      {
+        "geometryBytes": 14102064,
+        "plate": 7,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 7.5264,
+          "parseMs": 395.7144
+        },
+        "triangles": 391724,
+        "workerMs": 403.2507
+      },
+      {
+        "geometryBytes": 44050680,
+        "plate": 8,
+        "session": "0dac69df-2d4f-4730-b0b9-de0b0afe01c0",
+        "stages": {
+          "encodeMs": 25.0795,
+          "parseMs": 1275.0936
+        },
+        "triangles": 1223630,
+        "workerMs": 1300.1795
+      }
+    ],
+    "startedAt": 1798325445986,
+    "endedAt": 1798325456305
+  },
+  {
+    "path": "samples/big_bambu_3mf_file.3mf",
+    "round": 3,
+    "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+    "fileBytes": 67541889,
+    "plateCount": 9,
+    "triangles": [
+      452010,
+      846223,
+      40,
+      1205560,
+      323906,
+      224,
+      44348,
+      391724,
+      1223630
+    ],
+    "firstGpuCompleteMs": 627.1000000238419,
+    "firstPresentationOpportunityMs": 627.6000000238419,
+    "allPlatesMs": 5851.700000047684,
+    "firstGeometry": {
+      "copyMs": 3.400000035762787,
+      "normalsMs": 28.899999976158142,
+      "fitAndSetMs": 10.300000011920929,
+      "renderSubmitMs": 39.89999997615814,
+      "gpuReadbackMs": 3.100000023841858,
+      "geometryAndFirstRenderMs": 85.60000002384186
+    },
+    "largestPlate": 8,
+    "largestGeometry": {
+      "copyMs": 4.599999964237213,
+      "normalsMs": 68.40000003576279,
+      "fitAndSetMs": 24,
+      "renderSubmitMs": 68.59999996423721,
+      "gpuReadbackMs": 25,
+      "geometryAndFirstRenderMs": 190.80000001192093
+    },
+    "loads": [
+      {
+        "plate": 0,
+        "invokeMs": 541.3000000119209,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 16272856
+      },
+      {
+        "plate": 1,
+        "invokeMs": 1168.699999988079,
+        "decodeMs": 0,
+        "responseBytes": 30464204
+      },
+      {
+        "plate": 2,
+        "invokeMs": 4,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 1612
+      },
+      {
+        "plate": 3,
+        "invokeMs": 1521.0999999642372,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 43400340
+      },
+      {
+        "plate": 4,
+        "invokeMs": 415.60000002384186,
+        "decodeMs": 0.09999996423721313,
+        "responseBytes": 11660788
+      },
+      {
+        "plate": 5,
+        "invokeMs": 2.400000035762787,
+        "decodeMs": 0,
+        "responseBytes": 8236
+      },
+      {
+        "plate": 6,
+        "invokeMs": 63.799999952316284,
+        "decodeMs": 0,
+        "responseBytes": 1596704
+      },
+      {
+        "plate": 7,
+        "invokeMs": 531.6000000238419,
+        "decodeMs": 0,
+        "responseBytes": 14102244
+      },
+      {
+        "plate": 8,
+        "invokeMs": 1498.3999999761581,
+        "decodeMs": 0.10000002384185791,
+        "responseBytes": 44050860
+      }
+    ],
+    "idle": {
+      "frames": 180,
+      "fps": 143.9769636858103,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.10000002384185791
+    },
+    "orbit": {
+      "frames": 180,
+      "fps": 143.9769636858104,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.099999999998545,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "largestOrbit": {
+      "frames": 180,
+      "fps": 143.97696368581018,
+      "intervalMedianMs": 6.900000000001455,
+      "intervalP95Ms": 7.099999999998545,
+      "submitMedianMs": 0.09999996423721313,
+      "submitP95Ms": 0.19999998807907104
+    },
+    "backgroundFrames": 742,
+    "retainedGeometryBytes": 161555940,
+    "activeGeometryBytes": 88101360,
+    "renderer": {
+      "vendor": "Google Inc. (NVIDIA)",
+      "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "width": 960,
+      "height": 640,
+      "devicePixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 1223630,
+      "contextLost": false
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "memory": {
+      "baselinePrivateBytes": 288968704,
+      "peakPrivateBytes": 1174171648,
+      "peakLoadingPrivateBytes": 1174171648,
+      "peakWorkingSetBytes": 1174593536,
+      "peakNativePrivateBytes": 711737344,
+      "sampleCount": 61,
+      "maxSampleGapMs": 318,
+      "nativePid": 36816
+    },
+    "native": [
+      {
+        "geometryBytes": 16272360,
+        "plate": 0,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 9.2328,
+          "openProjectMs": 1.4948,
+          "parseMs": 410.009
+        },
+        "triangles": 452010,
+        "workerMs": 420.7436
+      },
+      {
+        "geometryBytes": 30464028,
+        "plate": 1,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 16.655099999999997,
+          "parseMs": 904.2782000000001
+        },
+        "triangles": 846223,
+        "workerMs": 920.9423
+      },
+      {
+        "geometryBytes": 1440,
+        "plate": 2,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 0.0194,
+          "parseMs": 0.27849999999999997
+        },
+        "triangles": 40,
+        "workerMs": 0.3005
+      },
+      {
+        "geometryBytes": 43400160,
+        "plate": 3,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 25.997,
+          "parseMs": 1202.2656
+        },
+        "triangles": 1205560,
+        "workerMs": 1228.2736
+      },
+      {
+        "geometryBytes": 11660616,
+        "plate": 4,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 9.1964,
+          "parseMs": 315.5471
+        },
+        "triangles": 323906,
+        "workerMs": 324.7565
+      },
+      {
+        "geometryBytes": 8064,
+        "plate": 5,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 0.0084,
+          "parseMs": 0.26489999999999997
+        },
+        "triangles": 224,
+        "workerMs": 0.27399999999999997
+      },
+      {
+        "geometryBytes": 1596528,
+        "plate": 6,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 1.0936,
+          "parseMs": 47.8366
+        },
+        "triangles": 44348,
+        "workerMs": 48.9338
+      },
+      {
+        "geometryBytes": 14102064,
+        "plate": 7,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 8.088,
+          "parseMs": 417.25
+        },
+        "triangles": 391724,
+        "workerMs": 425.34470000000005
+      },
+      {
+        "geometryBytes": 44050680,
+        "plate": 8,
+        "session": "34b61e15-b4e5-484b-aacf-d3bda6af2c9b",
+        "stages": {
+          "encodeMs": 22.782400000000003,
+          "parseMs": 1244.8525
+        },
+        "triangles": 1223630,
+        "workerMs": 1267.6462
+      }
+    ],
+    "startedAt": 1798325458814,
+    "endedAt": 1798325469238
+  }
+]
