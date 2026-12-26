@@ -12,16 +12,13 @@ export async function listDirectory(path: string): Promise<FileNode[]> {
   return invoke<FileNode[]>("list_directory", { path });
 }
 
-export async function readModelBytes(path: string): Promise<number[]> {
+export async function readModelBytes(path: string): Promise<Uint8Array> {
   if (!isTauri) throw new Error("Tauri runtime required to read files");
-  return invoke<number[]>("read_model_bytes", { path });
+  const data = await invoke<ArrayBuffer>("read_model_bytes", { path });
+  return new Uint8Array(data);
 }
 
 export async function getFileInfo(path: string): Promise<{ size: number; extension: string }> {
   if (!isTauri) throw new Error("Tauri runtime required");
   return invoke("get_file_info", { path });
-}
-
-export function bytesToU8(data: number[]): Uint8Array {
-  return Uint8Array.from(data);
 }

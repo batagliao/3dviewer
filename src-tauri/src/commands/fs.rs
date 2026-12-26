@@ -49,13 +49,15 @@ pub fn list_directory(path: String) -> Result<Vec<FileNode>, String> {
 }
 
 #[tauri::command]
-pub fn read_model_bytes(path: String) -> Result<Vec<u8>, String> {
+pub fn read_model_bytes(path: String) -> Result<tauri::ipc::Response, String> {
     const MAX: u64 = 500 * 1024 * 1024;
     let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
     if meta.len() > MAX {
         return Err("File too large (>500MB)".into());
     }
-    fs::read(&path).map_err(|e| e.to_string())
+    fs::read(&path)
+        .map(tauri::ipc::Response::new)
+        .map_err(|e| e.to_string())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -78,11 +80,25 @@ pub fn get_file_info(path: String) -> Result<FileInfo, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tauri::ipc::{InvokeResponseBody, IpcResponse};
 
     #[test]
     fn supported_filter() {
         assert!(is_supported("a.stl"));
         assert!(is_supported("b.OBJ"));
         assert!(!is_supported("c.txt"));
+    }
+
+    #[test]
+    fn model_bytes_use_raw_ipc_response() {
+        let path = std::env::temp_dir().join(format!("viewer3d-model-{}.stl", std::process::id()));
+        let expected = vec![0, 127, 255];
+        fs::write(&path, &expected).unwrap();
+        let response = read_model_bytes(path.to_string_lossy().into_owned()).unwrap();
+        fs::remove_file(path).unwrap();
+        match response.body().unwrap() {
+            InvokeResponseBody::Raw(bytes) => assert_eq!(bytes, expected),
+            InvokeResponseBody::Json(_) => panic!("expected binary IPC response"),
+        }
     }
 }
