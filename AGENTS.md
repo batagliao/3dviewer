@@ -16,11 +16,11 @@ No linter/formatter config. Verify with `check` + `test` + `cargo test`.
 ## Architecture
 
 - Entry: `src/main.ts` mounts `src/App.svelte`; Vite dev `http://localhost:1420` (`strictPort`, `watch.ignored: src-tauri/**`, `clearScreen: false` — don't change).
-- 3D loading (`src/lib/3d/`): `loader.ts` owns `ModelAdapter` + `adapterForExtension`/`loadModel`. `StlAdapter` / `ObjAdapter` / `Mf3Adapter` → `MeshData` (non-indexed transformed `positions`). `Mf3Adapter` tries `ThreeMFLoader` then falls back to `threemfProject.ts` (multi-plate, Production Extension `p:path`, Bambu plates). To add a parser: new `ModelAdapter` only — `Viewport.svelte` stays unchanged.
-- Viewport: `components/Viewport.svelte` subscribes to stores, calls `loadModel` + `meshDataToGeometry`; plate switching via `plateIndex` (`0` = merged/all, else 1-based into `meshData.plates`).
+- 3D loading: the Tauri app uses `src-tauri/src/model/` for STL, OBJ, and 3MF parsing. `commands/model.rs` runs work off the UI thread and sends aligned binary mesh responses decoded by `src/lib/3d/nativeLoader.ts`. 3MF sessions load the first plate first and resolve remaining parts on demand; closing a session cancels its background 3MF work. The JavaScript `ModelAdapter`s in `src/lib/3d/loader.ts` remain as standalone utilities/tests, not the Tauri loading path.
+- Viewport: `components/Viewport.svelte` subscribes to stores, calls the native loader and `meshDataToGeometry`, and fills in multi-plate data progressively. `plateIndex` is `0` for a single model, otherwise 1-based into `meshData.plates`; an unloaded plate has `loaded: false`. For progressive multi-plate projects `MeshData.positions` contains the first plate rather than a merged mesh.
 - File tree: `lib/fs/tree.ts` is pure (`SUPPORTED_EXTS = stl/obj/3mf`, `filterNodes`/`sortNodes`/`insertChildren`/`toggleExpanded`); `lib/fs/tauriFs.ts` wraps `invoke(list_directory|read_model_bytes|get_file_info)`. `LeftTree.svelte` lazy-loads via `insertChildren`.
 - State: `lib/stores/app.ts` (`selectedPath`, `meshData`, `plateIndex`, `renderMode`, `fileTree`, `status`, theme flags).
-- Backend: `src-tauri/src/main.rs` → `lib.rs::run()`. Only commands: `commands/fs.rs`. Permissions live in `src-tauri/capabilities/default.json` — update it when adding fs/dialog/store usage.
+- Backend: `src-tauri/src/main.rs` → `lib.rs::run()`. Commands live in `commands/fs.rs` and `commands/model.rs`. Permissions live in `src-tauri/capabilities/default.json` — update it when adding fs/dialog/store usage.
 
 ## Gotchas
 

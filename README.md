@@ -36,10 +36,14 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## Layout
 
-- `src/lib/3d/` — `ModelAdapter` interface (`StlAdapter`, `ObjAdapter`, `Mf3Adapter`), scene, controls, metrics
+- `src/lib/3d/` — binary model-response decoder, scene, controls, metrics, and legacy JavaScript adapters
 - `src/lib/fs/` — lazy tree helpers + Tauri invoke wrappers
 - `src/lib/stores/app.ts` — selection, mesh data, render mode, theme, status
 - `src/components/` — Toolbar, LeftTree, Viewport, RightProps, StatusBar
 - `src-tauri/src/commands/fs.rs` — `list_directory`, `read_model_bytes`, `get_file_info`
+- `src-tauri/src/commands/model.rs` — background model loading, binary geometry responses, and 3MF plate sessions
+- `src-tauri/src/model/` — Rust STL, OBJ, and 3MF parsers
 
-To swap in a Rust/WASM parser later, add a new `ModelAdapter` — `Viewport.svelte` doesn't change.
+The Tauri app parses models in Rust. Multi-plate 3MF projects show the first plate
+while the remaining plates load in the background. The JavaScript adapters
+remain available for their existing standalone tests and utilities.

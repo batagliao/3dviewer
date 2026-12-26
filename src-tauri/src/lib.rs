@@ -1,5 +1,7 @@
 pub mod commands;
+pub mod model;
 use commands::fs::{get_file_info, list_directory, read_model_bytes};
+use commands::model::{begin_model_load, close_model_session, load_model_plate, ModelSessions};
 
 /// Returns true when we are on a native Wayland session (not XWayland).
 /// Pure function so it can be unit tested; `gdk_backend` is $GDK_BACKEND.
@@ -33,12 +35,16 @@ pub fn apply_linux_webview_workarounds() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(ModelSessions::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             list_directory,
             read_model_bytes,
+            begin_model_load,
+            load_model_plate,
+            close_model_session,
             get_file_info
         ])
         .run(tauri::generate_context!())

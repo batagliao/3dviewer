@@ -3,7 +3,8 @@
   import * as THREE from "three";
   import { createScene } from "../lib/3d/scene";
   import { createControls } from "../lib/3d/controls";
-  import { meshDataToGeometry, loadModel } from "../lib/3d/loader";
+  import { meshDataToGeometry } from "../lib/3d/loader";
+  import { beginNativeModel, closeNativeModel, loadNativePlate } from "../lib/3d/nativeLoader";
   import type { MeshData } from "../lib/3d/types";
   import { fitCameraToObject } from "../lib/3d/metrics";
   import { createLatestRequest } from "../lib/3d/latestRequest";
@@ -11,7 +12,6 @@
     selectedPath, meshData, fileSize, renderMode, plateIndex,
     showGrid, showAxes, darkMode, status
   } from "../lib/stores/app";
-  import { readModelBytes } from "../lib/fs/tauriFs";
   import { get } from "svelte/store";
 
   let canvas: HTMLCanvasElement;
@@ -22,6 +22,8 @@
   let overlay = "No file loaded — pick a file from the tree or toolbar.";
   let data: MeshData | null = null;
   const loadRequest = createLatestRequest();
+  let activeSession: string | null = null;
+  let loadingPlates = false;
 
   /** Multi-plate project currently loaded, else null. */
   $: plates = data?.plates && data.plates.length > 1 ? data.plates : null;
@@ -36,12 +38,20 @@
     if (isMultiPlate(data)) {
       const clamped = Math.min(Math.max(idx, 1), data.plates.length);
       const p = data.plates[clamped - 1];
+      if (p.loaded === false) {
+        overlay = p.error ? `Failed to load plate:\n${p.error}` : `Loading plate ${clamped}…`;
+        status.set({ state: p.error ? "error" : "loading", message: p.error ?? `Loading plate ${clamped}/${data.plates.length}…` });
+        return;
+      }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(p.positions.slice(), 3));
       geo.computeVertexNormals();
       handle.setModel(geo);
       if (handle.mesh) fitCameraToObject(handle.camera, controls!, handle.mesh);
-      status.set({ state: "ready", message: `Plate ${clamped}/${data.plates.length} (${p.name}) — ${p.triangleCount.toFixed(0)} tris` });
+      overlay = "";
+      const loaded = data.plates.filter((plate) => plate.loaded !== false).length;
+      const progress = loadingPlates ? ` — loading plates ${loaded}/${data.plates.length}` : "";
+      status.set({ state: "ready", message: `Plate ${clamped}/${data.plates.length} (${p.name}) — ${p.triangleCount.toFixed(0)} tris${progress}` });
     } else {
       handle.setModel(meshDataToGeometry(data));
       if (handle.mesh) fitCameraToObject(handle.camera, controls!, handle.mesh);
@@ -68,6 +78,9 @@
     selectedPath.subscribe(async (p) => {
       path = p;
       loadRequest.invalidate();
+      if (activeSession) void closeNativeModel(activeSession).catch(() => {});
+      activeSession = null;
+      loadingPlates = false;
       if (!p || !handle) return;
       await openFile(p);
     }),
@@ -84,23 +97,38 @@
   async function openFile(p: string) {
     if (!handle) return;
     const isCurrent = loadRequest.start();
+    const sessionId = crypto.randomUUID();
+    activeSession = sessionId;
     status.set({ state: "loading", message: `Loading ${p}…` });
     overlay = "Loading…";
+    data = null;
+    meshData.set(null);
+    fileSize.set(0);
     try {
-      const bytes = await readModelBytes(p);
-      if (!isCurrent()) return;
+      const result = await beginNativeModel(p, sessionId);
+      if (!isCurrent()) {
+        void closeNativeModel(sessionId).catch(() => {});
+        return;
+      }
       const ext = p.split(".").pop() ?? "";
-      const loaded = await loadModel(bytes, ext);
-      if (!isCurrent()) return;
+      const loaded = result.mesh;
+      if (result.plates.length > 1) {
+        loaded.plates = result.plates.map((plate, index) => ({
+          ...plate,
+          positions: index === 0 ? loaded.positions : new Float32Array(),
+          triangleCount: index === 0 ? loaded.triangleCount : 0,
+          loaded: index === 0
+        }));
+        loadingPlates = true;
+      }
       data = loaded;
-      fileSize.set(bytes.length);
+      fileSize.set(result.fileSize);
       meshData.set(loaded);
       if (isMultiPlate(loaded)) {
-        // Multi-plate project: start on Plate 1, never on a merged view.
-        // set() may no-op when the previous file left the same value,
-        // so render directly to guarantee the new file shows.
-        plateIndex.set(1);
-        showPlate(1);
+        // Render directly if the store already holds the first plate.
+        if (get(plateIndex) === 1) showPlate(1);
+        else plateIndex.set(1);
+        void loadRemainingPlates(sessionId, isCurrent);
       } else {
         plateIndex.set(0);
         showPlate(0);
@@ -110,11 +138,68 @@
           status.set({ state: "ready", message: `Loaded ${loaded.triangleCount.toFixed(0)} tris` });
         }
       }
-      overlay = "";
+      if (!isMultiPlate(loaded)) overlay = "";
     } catch (e) {
+      void closeNativeModel(sessionId).catch(() => {});
+      if (activeSession === sessionId) activeSession = null;
       if (!isCurrent()) return;
       status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
       overlay = `Failed to load:\n${p}\n${String(e instanceof Error ? e.message : e)}`;
+    }
+  }
+
+  async function loadRemainingPlates(sessionId: string, isCurrent: () => boolean) {
+    // Give the first plate a chance to reach the screen before background work begins.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    try {
+      const count = data?.plates?.length ?? 0;
+      for (let index = 1; index < count && isCurrent(); index++) {
+        const result = await loadNativePlate(sessionId, index);
+        if (!isCurrent() || !data?.plates) return;
+        const nextPlates = data.plates.slice();
+        nextPlates[index] = {
+          ...nextPlates[index],
+          positions: result.mesh.positions,
+          triangleCount: result.mesh.triangleCount,
+          loaded: true
+        };
+        data = {
+          ...data,
+          plates: nextPlates,
+          triangleCount: data.triangleCount + result.mesh.triangleCount,
+          vertexCount: data.vertexCount + result.mesh.vertexCount,
+          bboxMin: data.bboxMin.map((v, axis) => Math.min(v, result.mesh.bboxMin[axis])) as [number, number, number],
+          bboxMax: data.bboxMax.map((v, axis) => Math.max(v, result.mesh.bboxMax[axis])) as [number, number, number]
+        };
+        meshData.set(data);
+        if (get(plateIndex) === index + 1) showPlate(index + 1);
+        else if (get(plateIndex) > 0 && nextPlates[get(plateIndex) - 1]?.loaded !== false) {
+          const current = nextPlates[get(plateIndex) - 1];
+          status.set({ state: "ready", message: `Plate ${get(plateIndex)}/${count} (${current.name}) — loading plates ${index + 1}/${count}` });
+        }
+      }
+      if (isCurrent()) {
+        loadingPlates = false;
+        if (data?.plates && get(plateIndex) > 0) {
+          const current = data.plates[get(plateIndex) - 1];
+          status.set({ state: "ready", message: `Plate ${get(plateIndex)}/${count} (${current.name}) — ${current.triangleCount.toFixed(0)} tris` });
+        }
+      }
+    } catch (e) {
+      if (isCurrent() && data?.plates) {
+        const message = String(e instanceof Error ? e.message : e);
+        data = {
+          ...data,
+          plates: data.plates.map((plate) => plate.loaded === false ? { ...plate, error: message } : plate)
+        };
+        meshData.set(data);
+        loadingPlates = false;
+        if (data.plates?.[get(plateIndex) - 1]?.loaded === false) showPlate(get(plateIndex));
+        else status.set({ state: "error", message: `Failed to load remaining plates: ${message}` });
+      }
+    } finally {
+      await closeNativeModel(sessionId).catch(() => {});
+      if (activeSession === sessionId) activeSession = null;
     }
   }
 
@@ -132,6 +217,7 @@
 
   onDestroy(() => {
     loadRequest.invalidate();
+    if (activeSession) void closeNativeModel(activeSession).catch(() => {});
     cancelAnimationFrame(raf);
     unsubs.forEach((u) => u());
     controls?.dispose();
@@ -148,7 +234,7 @@
   {#if overlay}
     <div class="overlay"><pre>{overlay}</pre></div>
   {/if}
-  {#if plates && !overlay}
+  {#if plates}
     <div class="plate-pill">Plate {shownIndex} / {plates.length} · {plates[shownIndex - 1].name}</div>
     <button class="plate-nav left" aria-label="Previous plate" on:click={prevPlate}>‹</button>
     <button class="plate-nav right" aria-label="Next plate" on:click={nextPlate}>›</button>
