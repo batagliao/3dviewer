@@ -59,9 +59,15 @@ export async function beginNativeModel(path: string, sessionId: string): Promise
   return decodeNativeMesh(buffer);
 }
 
-export async function loadNativePlate(sessionId: string, index: number): Promise<NativeMesh> {
-  const buffer = await invoke<ArrayBuffer>("load_model_plate", { sessionId, index });
+export async function loadNativePlate(
+  sessionId: string, index: number, prefetch?: { id: number; budgetBytes: number },
+): Promise<NativeMesh> {
+  const buffer = await invoke<ArrayBuffer>("load_model_plate", { sessionId, index, prefetch });
   return decodeNativeMesh(buffer);
+}
+
+export function cancelNativePrefetch(sessionId: string, id: number): Promise<void> {
+  return invoke("cancel_model_prefetch", { sessionId, id });
 }
 
 export async function closeNativeModel(sessionId: string): Promise<void> {

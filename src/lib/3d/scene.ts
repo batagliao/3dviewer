@@ -10,14 +10,15 @@ export interface SceneHandle {
   grid: THREE.GridHelper;
   axes: THREE.AxesHelper;
   setTheme: (dark: boolean) => void;
-  setModel: (geo: THREE.BufferGeometry) => void;
+  /** The caller owns geometry and must dispose it after detaching it. */
+  setModel: (geo: THREE.BufferGeometry | null) => void;
   setRenderMode: (mode: RenderMode) => void;
   setHelpers: (grid: boolean, axes: boolean) => void;
   screenshot: () => string;
   dispose: () => void;
 }
 
-export function createScene(canvas: HTMLCanvasElement): SceneHandle {
+export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -34,7 +35,11 @@ export function createScene(canvas: HTMLCanvasElement): SceneHandle {
   scene.add(dir);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const room = new RoomEnvironment();
+  const environment = pmrem.fromScene(room, 0.04);
+  room.dispose();
+  pmrem.dispose();
+  scene.environment = environment.texture;
 
   const grid = new THREE.GridHelper(200, 20);
   scene.add(grid);
@@ -59,6 +64,7 @@ export function createScene(canvas: HTMLCanvasElement): SceneHandle {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    invalidate();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
@@ -75,23 +81,26 @@ export function createScene(canvas: HTMLCanvasElement): SceneHandle {
     axes,
     setTheme(dark: boolean) {
       (scene.background as THREE.Color).set(dark ? 0x1e1e1e : 0xf3f4f6);
+      invalidate();
     },
-    setModel(geo: THREE.BufferGeometry) {
+    setModel(geo: THREE.BufferGeometry | null) {
+      if (mesh) scene.remove(mesh);
+      mesh = geo ? new THREE.Mesh(geo, solidMat) : null;
       if (mesh) {
-        scene.remove(mesh);
-        mesh.geometry.dispose();
+        scene.add(mesh);
+        applyMaterial();
       }
-      mesh = new THREE.Mesh(geo, solidMat);
-      scene.add(mesh);
-      applyMaterial();
+      invalidate();
     },
     setRenderMode(m: RenderMode) {
       mode = m;
       applyMaterial();
+      invalidate();
     },
     setHelpers(g: boolean, a: boolean) {
       grid.visible = g;
       axes.visible = a;
+      invalidate();
     },
     screenshot() {
       renderer.render(scene, camera);
@@ -99,7 +108,10 @@ export function createScene(canvas: HTMLCanvasElement): SceneHandle {
     },
     dispose() {
       ro.disconnect();
-      pmrem.dispose();
+      if (mesh) scene.remove(mesh);
+      environment.dispose();
+      grid.dispose();
+      axes.dispose();
       solidMat.dispose();
       wireMat.dispose();
       renderer.dispose();

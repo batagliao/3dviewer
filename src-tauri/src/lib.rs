@@ -1,7 +1,11 @@
 pub mod commands;
 pub mod model;
+#[cfg(feature = "ipc-benchmark")]
+mod ipc_benchmark;
 use commands::fs::{get_file_info, list_directory, read_model_bytes};
-use commands::model::{begin_model_load, close_model_session, load_model_plate, ModelSessions};
+use commands::model::{
+    begin_model_load, cancel_model_prefetch, close_model_session, load_model_plate, ModelSessions,
+};
 
 /// Returns true when we are on a native Wayland session (not XWayland).
 /// Pure function so it can be unit tested; `gdk_backend` is $GDK_BACKEND.
@@ -43,9 +47,12 @@ pub fn run() {
             list_directory,
             read_model_bytes,
             begin_model_load,
+            cancel_model_prefetch,
             load_model_plate,
             close_model_session,
-            get_file_info
+            get_file_info,
+            #[cfg(feature = "ipc-benchmark")]
+            ipc_benchmark::benchmark_ipc_packet
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
