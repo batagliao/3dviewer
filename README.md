@@ -1,4 +1,4 @@
-# 3D Viewer (Tauri + Svelte + Three.js)
+# MeshPeek (Tauri + Svelte + Three.js)
 
 Folder-based preview app for STL / OBJ / 3MF.
 

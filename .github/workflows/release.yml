@@ -56,6 +56,6 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 3D Viewer ${{ github.ref_name }}
+          releaseName: MeshPeek ${{ github.ref_name }}
           releaseDraft: true
           args: ${{ matrix.args }}

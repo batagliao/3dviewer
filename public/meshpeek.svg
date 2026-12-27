@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-8 8 528 528">
+  <title>MeshPeek</title>
+  <path fill="#305DA8" d="M56 132 248 242 248 490 56 380Z"/>
+  <path fill="#80A9D2" d="M56 132 248 22 440 132 248 242Z"/>
+  <g fill="#467FBC">
+    <path fill="none" stroke="#467FBC" stroke-width="13" d="M248 242 440 132V380L248 490Z M248 242 440 380 M248 490 440 132"/>
+    <circle cx="248" cy="242" r="21"/>
+    <circle cx="440" cy="132" r="21"/>
+    <circle cx="440" cy="380" r="21"/>
+    <circle cx="248" cy="490" r="21"/>
+    <circle cx="344" cy="311" r="21"/>
+  </g>
+</svg>
