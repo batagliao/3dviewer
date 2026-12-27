@@ -47,3 +47,33 @@ it.each([
     target.remove();
   }
 });
+
+it("keeps the model open while moving through folders", async () => {
+  vi.stubGlobal("CSS", { escape: (value: string) => value });
+  fileTree.set([
+    { name: "folder", path: "/folder", isDir: true, loaded: true, expanded: false,
+      children: [{ name: "inside.stl", path: "/folder/inside.stl", isDir: false }] },
+    { name: "a.stl", path: "/a.stl", isDir: false },
+  ]);
+  selectedPath.set("/a.stl");
+  const target = document.body.appendChild(document.createElement("div"));
+  const tree = mount(LeftTree, { target });
+  const press = (key: string) => {
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    flushSync();
+  };
+  try {
+    flushSync();
+    press("ArrowUp");
+    expect(get(selectedPath)).toBe("/a.stl");
+    press("ArrowRight");
+    expect(get(selectedPath)).toBe("/a.stl");
+    press("ArrowRight");
+    expect(get(selectedPath)).toBe("/folder/inside.stl");
+    press("ArrowLeft");
+    expect(get(selectedPath)).toBe("/folder/inside.stl");
+  } finally {
+    await unmount(tree);
+    target.remove();
+  }
+});

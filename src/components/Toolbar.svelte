@@ -1,29 +1,39 @@
 <script lang="ts">
-  import { renderMode, showGrid, showAxes, darkMode, selectedPath, status } from "../lib/stores/app";
-  import type { RenderMode } from "../lib/3d/types";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { selectedPath, fileTree, filter, rootPath, status, modal } from "../lib/stores/app";
+  import { listDirectory } from "../lib/fs/tauriFs";
+  import { sortNodes } from "../lib/fs/tree";
+  import FileIcon from "./FileIcon.svelte";
+  import FolderIcon from "./FolderIcon.svelte";
 
-  function setMode(m: RenderMode) { renderMode.set(m); }
-
-  async function openFile() {
+  async function choose(folder: boolean) {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const f = await open({ filters: [{ name: "3D models", extensions: ["stl", "obj", "3mf"] }] });
-      if (typeof f === "string") selectedPath.set(f);
-    } catch (e) {
-      status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
+      const path = await open(folder ? { directory: true } :
+        { filters: [{ name: "Modelos 3D", extensions: ["stl", "obj", "3mf"] }] });
+      if (typeof path !== "string") return;
+      if (folder) {
+        const nodes = await listDirectory(path);
+        rootPath.set(path);
+        fileTree.set(sortNodes(nodes));
+        filter.set("");
+        selectedPath.set(null);
+      } else {
+        selectedPath.set(path);
+      }
+    } catch (error) {
+      status.set({ state: "error", message: String(error) });
     }
   }
 </script>
 
-<div class="toolbar">
-  <button on:click={openFile}>Open file</button>
-  <span style="width:8px"></span>
-  <button class:active={$renderMode === "solid"} on:click={() => setMode("solid")}>Solid</button>
-  <button class:active={$renderMode === "wireframe"} on:click={() => setMode("wireframe")}>Wireframe</button>
-  <button class:active={$renderMode === "textured"} on:click={() => setMode("textured")}>Textured</button>
-  <span style="width:8px"></span>
-  <button class:active={$showGrid} on:click={() => showGrid.set(!$showGrid)}>Grid</button>
-  <button class:active={$showAxes} on:click={() => showAxes.set(!$showAxes)}>Axes</button>
-  <span style="flex:1"></span>
-  <button on:click={() => darkMode.set(!$darkMode)}>{$darkMode ? "☀ Light" : "🌙 Dark"}</button>
-</div>
+<header>
+  <FileIcon size={26} /><strong>3D Viewer</strong>
+  <button class="primary" on:click={() => choose(true)}><FolderIcon size={18} />Abrir pasta</button>
+  <button on:click={() => choose(false)}><FileIcon size={18} />Abrir arquivo</button>
+  <button class="settings" title="Preferências" aria-label="Preferências" on:click={() => modal.set("settings")}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/>
+      <circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
+    </svg>
+  </button>
+</header>

@@ -15,6 +15,16 @@ function triangle(): MeshData {
 }
 
 describe("PlateGeometryCache", () => {
+  it("separates active buffers from the whole cache and releases inactive plates", () => {
+    const cache = new PlateGeometryCache(144);
+    cache.add(0, triangle());
+    cache.add(1, triangle());
+    expect(cache.usage(1)).toEqual({ geometry: 72, cache: 144, budget: 144 });
+    cache.retainOnly(1);
+    expect(cache.usage(1)).toEqual({ geometry: 72, cache: 72, budget: 144 });
+    expect(cache.peek(0)).toBeUndefined();
+  });
+
   it("uses spare space for prefetch, discarding unused speculation on a different selection", () => {
     const cache = new PlateGeometryCache(144);
     const active = cache.add(0, triangle());

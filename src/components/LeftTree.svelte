@@ -2,19 +2,16 @@
   import FileIcon from "./FileIcon.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import type { FileNode } from "../lib/3d/types";
-  import { fileTree, selectedPath, rootPath, status } from "../lib/stores/app";
+  import { fileTree, selectedPath, rootPath, status, filter } from "../lib/stores/app";
   import { listDirectory } from "../lib/fs/tauriFs";
   import {
-    insertChildren, toggleExpanded, sortNodes, adjacentPath, visibleNodes, parentPath, firstChildPath
+    insertChildren, toggleExpanded, searchTree, visibleNodes, parentPath, firstChildPath
   } from "../lib/fs/tree";
-  import { get } from "svelte/store";
+  import { tick } from "svelte";
+  import { basename, canUseShortcut } from "../lib/ui/preferences";
 
   // Selecting a dir does not load the viewport.
-  async function expand(n: FileNode, toggle = true) {
-    if (!n.isDir) {
-      selectedPath.set(n.path);
-      return;
-    }
+  async function expand(n: FileNode) {
     if (!n.loaded) {
       try {
         const kids = await listDirectory(n.path);
@@ -22,114 +19,99 @@
       } catch (e) {
         status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
       }
-    } else if (toggle) {
+    } else {
       fileTree.update((t) => toggleExpanded(t, n.path));
     }
   }
 
-  // Browse mode: no focused control, so w/s and arrows move the tree selection.
-  const isEditable = () => {
-    const t = document.activeElement as HTMLElement | null;
-    return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
-  };
-
-  function nodeAt(tree: FileNode[], path: string | null): FileNode | undefined {
-    return visibleNodes(tree).find((x) => x.path === path);
+  let search: HTMLInputElement;
+  let folderFocus: string | null = null;
+  $: resetFolderFocus($selectedPath, $rootPath);
+  function resetFolderFocus(_path: string | null, _root: string) {
+    folderFocus = null;
   }
+  $: filtered = searchTree($fileTree, $filter);
+  $: rows = visibleNodes(filtered);
+  $: cursor = folderFocus ?? $selectedPath;
+  $: tabPath = rows.some(r => r.path === cursor) ? cursor : rows[0]?.path;
 
-  async function select(next: string | null) {
-    if (!next) return;
-    selectedPath.set(next);
-    const n = nodeAt(get(fileTree), next);
-    if (n?.isDir) await expand(n, false); // load dir children so it can be entered, keep it open
-    const row = document.querySelector(`.tree-row[data-path="${CSS.escape(next)}"]`);
-    (row as HTMLElement | null)?.scrollIntoView({ block: "nearest" });
-  }
-
-  function move(delta: 1 | -1) {
-    return select(adjacentPath(get(fileTree), get(selectedPath), delta));
-  }
-
-  /** Left/a: collapse a dir, else step out top to the parent row. Right/d: open a dir, or step into it. */
-  async function horizontal(outward: boolean) {
-    const tree = get(fileTree);
-    const n = nodeAt(tree, get(selectedPath));
-    if (!n) return;
-    if (outward) {
-      if (n.isDir && n.expanded) fileTree.update((t) => toggleExpanded(t, n.path));
-      else await select(parentPath(tree, n.path));
-      return;
+  function select(path: string | null) {
+    const node = rows.find(n => n.path === path);
+    if (!node) return;
+    folderFocus = node.isDir ? path : null;
+    if (!node.isDir) selectedPath.set(path);
+    if (document.activeElement?.matches(".tree-row")) {
+      document.querySelector<HTMLElement>(`.tree-row[data-path="${CSS.escape(node.path)}"]`)?.focus();
     }
-    if (!n.isDir) return;
-    if (!n.expanded) await expand(n);
-    else await select(firstChildPath(get(fileTree), n.path));
+    void tick().then(() => {
+      document.querySelector<HTMLElement>(`.tree-row[data-path="${CSS.escape(node.path)}"]`)?.scrollIntoView?.({ block: "nearest" });
+    });
   }
 
-  function browseKey(e: KeyboardEvent): boolean {
-    if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    const k = e.key.toLowerCase();
-    if (k === "arrowup" || k === "w") move(-1);
-    else if (k === "arrowdown" || k === "s") move(1);
-    else if (k === "arrowleft" || k === "a") horizontal(true);
-    else if (k === "arrowright" || k === "d") horizontal(false);
-    else return false;
+  function clickNode(node: FileNode) {
+    select(node.path);
+    if (node.isDir && !$filter.trim()) void expand(node);
+  }
+
+  function keydown(e: KeyboardEvent) {
+    if (!canUseShortcut(e)) return;
+    const key = e.key.toLowerCase();
+    const pos = rows.findIndex(n => n.path === cursor);
+    const node = rows[pos];
+    if (key === "/") search.focus();
+    else if (key === "escape") filter.set("");
+    else if (["arrowdown", "arrowup", "s", "w"].includes(key)) {
+      const down = key === "arrowdown" || key === "s";
+      const next = pos < 0 ? (down ? 0 : rows.length - 1) : pos + (down ? 1 : -1);
+      select(rows[next]?.path ?? null);
+    } else if (node && (key === "arrowleft" || key === "a")) {
+      if (node.isDir && node.expanded && !$filter.trim()) void expand(node);
+      else select(parentPath(filtered, node.path));
+    } else if (node?.isDir && (key === "arrowright" || key === "d")) {
+      if (!node.expanded) void expand(node);
+      else select(firstChildPath(filtered, node.path));
+    } else return;
     e.preventDefault();
-    return true;
-  }
-
-  function onWindowKey(e: KeyboardEvent) {
-    if (e.defaultPrevented || isEditable()) return;
-    browseKey(e);
-  }
-
-  async function chooseRoot() {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const dir = await open({ directory: true });
-      if (typeof dir === "string") {
-        rootPath.set(dir);
-        const kids = await listDirectory(dir);
-        fileTree.set(sortNodes(kids.map((k) => ({ ...k, expanded: false }))));
-      }
-    } catch (e) {
-      status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
-    }
-  }
-
-  function rowClass(n: FileNode, sel: string | null) {
-    return "tree-row" + (sel === n.path ? " selected" : "");
   }
 </script>
 
-<svelte:window on:keydown={onWindowKey} />
-
-<div class="panel panel-left">
-  <div style="padding:8px;display:flex;gap:6px;">
-    <button on:click={chooseRoot}>Open folder</button>
-  </div>
-  {#snippet node(n: FileNode, sel: string | null)}
-    <div class="tree-node">
-      <div class={rowClass(n, sel)} on:click={() => expand(n)} on:keydown={(e) => (e.key === "Enter" ? expand(n) : browseKey(e))} role="treeitem" aria-selected={sel === n.path} tabindex="0" data-path={n.path}>
+<svelte:window on:keydown={keydown} />
+<aside>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
+    <input type="search" bind:this={search} bind:value={$filter} placeholder="Filtrar modelos"
+      aria-label="Filtrar modelos nas pastas carregadas" title="Busca nas pastas já carregadas"
+      on:keydown={e => {
+        if (e.key === "Escape") { filter.set(""); search.blur(); e.preventDefault(); }
+        else if (e.key === "Enter") { search.blur(); select(rows.find(n => !n.isDir)?.path ?? null); }
+      }} />
+    <kbd>/</kbd>
+  </label>
+  <h3 title={$rootPath}>{basename($rootPath) || "Modelos"}</h3>
+  {#snippet branch(nodes: FileNode[], depth: number)}
+    {#each nodes as n (n.path)}
+      <div class="tree-row" class:selected={$selectedPath === n.path} class:cursor={folderFocus === n.path}
+        style:padding-left={(depth * 16 + (n.isDir ? 9 : 30)) + "px"}
+        role="treeitem" aria-expanded={n.isDir ? !!n.expanded : undefined}
+        aria-level={depth + 1} aria-selected={$selectedPath === n.path}
+        data-path={n.path} title={n.name} tabindex={tabPath === n.path ? 0 : -1}
+        on:click={() => clickNode(n)} on:keydown={e => { if (e.key === "Enter") clickNode(n); }}>
         {#if n.isDir}
-          <FolderIcon open={!!n.expanded} />
+          <span class="caret">{n.expanded ? "⌄" : "›"}</span><FolderIcon open={!!n.expanded} size={17} />
         {:else}
-          <FileIcon ext={n.name.split(".").pop() ?? ""} />
+          <FileIcon ext={n.name.split(".").pop() ?? ""} size={17} />
         {/if}
-        <span>{n.name}</span>
+        <span class="filename">{n.name}</span>
       </div>
       {#if n.isDir && n.expanded && n.children}
-        <div class="tree-children">
-          {#each n.children as c (c.path)}
-            {@render node(c, sel)}
-          {/each}
-        </div>
+        {@render branch(n.children, depth + 1)}
       {/if}
-    </div>
+    {/each}
   {/snippet}
-  {#each $fileTree as n (n.path)}
-    {@render node(n, $selectedPath)}
-  {/each}
-  {#if $fileTree.length === 0}
-    <div style="padding:8px;color:var(--fg-dim)">No folder loaded. Click “Open folder”.</div>
+  <div role="tree" aria-label="Arquivos">
+    {@render branch(filtered, 0)}
+  </div>
+  {#if !rows.length}
+    <p>{$filter ? "Nenhum resultado nas pastas carregadas." : $rootPath ? "Pasta vazia ou sem modelos compatíveis." : "Abra uma pasta para navegar pelos modelos."}</p>
   {/if}
-</div>
+</aside>

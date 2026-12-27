@@ -27,6 +27,10 @@ export class PlateGeometryCache {
 
   constructor(private readonly budget = CACHE_BYTES) {}
 
+  usage(index: number) {
+    return { geometry: this.entries.get(index)?.bytes ?? 0, cache: this.bytes, budget: this.budget };
+  }
+
   get remainingBytes() {
     return Math.max(0, this.budget - this.bytes);
   }
@@ -78,6 +82,10 @@ export class PlateGeometryCache {
       // A single oversized plate can still be displayed.
       if (index !== active) this.remove(index);
     }
+  }
+
+  retainOnly(index: number) {
+    for (const key of this.entries.keys()) if (key !== index) this.remove(key);
   }
 
   clear() {
