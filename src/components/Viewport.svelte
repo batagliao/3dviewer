@@ -331,8 +331,10 @@
     invalidate();
   }
 
-  function orient(direction = new Vector3(.65, .92, 1)) {
-    reorient(direction, new Vector3(0, 1, 0));
+  function orient(direction = new Vector3(.65, -1, .92)) {
+    // At either pole, use an in-plane up vector to keep the view upright.
+    const vertical = direction.x === 0 && direction.y === 0;
+    reorient(direction, vertical ? new Vector3(0, Math.sign(direction.z), 0) : new Vector3(0, 0, 1));
     fit();
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { RenderMode } from "./types";
+import { placeOnBed } from "./placement";
 
 export interface SceneHandle {
   renderer: THREE.WebGLRenderer;
@@ -27,11 +28,14 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   renderer.toneMappingExposure = 0.86;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
-  camera.position.set(65, 92, 100);
+  camera.up.set(0, 0, 1);
+  camera.position.set(65, -100, 92);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
+  const sky = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+  sky.position.set(0, 0, 1);
+  scene.add(sky);
   const dir = new THREE.DirectionalLight(0xffffff, 2.0);
-  dir.position.set(1, 2, 3).multiplyScalar(100);
+  dir.position.set(1, -3, 2).multiplyScalar(100);
   scene.add(dir);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -40,9 +44,12 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   room.dispose();
   pmrem.dispose();
   scene.environment = environment.texture;
+  scene.environmentRotation.x = Math.PI / 2;
 
   const grid = new THREE.GridHelper(480, 48, 0x8092a4, 0x8092a4);
+  grid.rotation.x = Math.PI / 2;
   grid.material.transparent = true;
+  grid.material.depthFunc = THREE.LessDepth;
   grid.material.opacity = 0.14;
   scene.add(grid);
   const axes = new THREE.AxesHelper(50);
@@ -94,7 +101,7 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
         if (box) {
           const scale = Math.max(...box.getSize(new THREE.Vector3()).toArray(), 0.001) / 120;
           grid.scale.setScalar(scale);
-          grid.position.y = box.min.y - scale * 0.3;
+          placeOnBed(mesh, box);
           axes.scale.setScalar(scale);
         }
         scene.add(mesh);

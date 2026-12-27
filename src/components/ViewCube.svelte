@@ -15,9 +15,11 @@
   ];
   let cube: HTMLDivElement;
   const matrix = new Matrix4();
+  // The CSS cube has +Y up and +Z facing forward. World up is +Z, front is -Y.
+  const cubeToWorld = new Matrix4().makeRotationX(Math.PI / 2);
   export function sync(camera: PerspectiveCamera) {
     // Convert the inverse camera rotation to CSS coordinates (Y down).
-    const m = matrix.extractRotation(camera.matrixWorldInverse).elements;
+    const m = matrix.extractRotation(camera.matrixWorldInverse).multiply(cubeToWorld).elements;
     for (const i of [1,4,6,9]) m[i] *= -1;
     cube.style.transform = "matrix3d(" + m.join(",") + ")";
   }
@@ -29,7 +31,7 @@
   </button>
   <div class="cube" bind:this={cube}>
     {#each faces as [name,rotation,x,y,z]}
-      <button style:transform={"rotate" + rotation + " translateZ(29px)"} on:click={() => orient(new Vector3(x,y,z))}>{name}</button>
+      <button style:transform={"rotate" + rotation + " translateZ(29px)"} on:click={() => orient(new Vector3(x,-z,y))}>{name}</button>
     {/each}
   </div>
   {#each turns as [position, arrow, label, axis, sign]}
