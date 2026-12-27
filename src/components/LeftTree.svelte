@@ -78,7 +78,7 @@
   }
 
   function onWindowKey(e: KeyboardEvent) {
-    if (isEditable()) return;
+    if (e.defaultPrevented || isEditable()) return;
     browseKey(e);
   }
 
