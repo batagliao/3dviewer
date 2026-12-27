@@ -34,6 +34,21 @@ npm run build    # vite build -> dist/
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+## Releases
+
+Push a new `v` tag that matches the version in `src-tauri/tauri.conf.json`.
+For example, after setting the version to `0.0.2` and committing it:
+
+```sh
+git tag v0.0.2
+git push origin v0.0.2
+```
+
+GitHub Actions uploads a universal macOS `.dmg`, a Windows x64 `-setup.exe`,
+and Linux x64 `.deb` and `.AppImage` packages to a draft release. Publish the
+draft after all three jobs pass. To rerun packaging for a tag that already
+contains this workflow, use `gh workflow run release.yml --ref v0.0.2`.
+
 ## Layout
 
 - `src/lib/3d/` — binary model-response decoder, scene, controls, metrics, and legacy JavaScript adapters
