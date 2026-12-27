@@ -7,13 +7,16 @@
   import { basename, canUseShortcut } from "../lib/ui/preferences";
   import { createScene } from "../lib/3d/scene";
   import { createControls } from "../lib/3d/controls";
+  import { alignFace, analyze } from "../lib/3d/placement";
+  import { autoEnabled } from "../lib/3d/orientation";
+  import { facePicker } from "../lib/3d/facePicker";
   import { PlateGeometryCache } from "../lib/3d/plateGeometry";
   import { beginNativeModel, cancelNativePrefetch, closeNativeModel, loadNativePlate } from "../lib/3d/nativeLoader";
   import type { MeshData } from "../lib/3d/types";
   import { fitCameraToObject } from "../lib/3d/metrics";
   import { createLatestRequest } from "../lib/3d/latestRequest";
   import {
-    selectedPath, meshData, fileSize, renderMode, plateIndex,
+    selectedPath, meshData, fileSize, renderMode, plateIndex, placement,
     showGrid, showAxes, darkMode, status, activeMesh, memory, keepAngle, rotationStep, detailsOpen
   } from "../lib/stores/app";
   import { get } from "svelte/store";
@@ -26,7 +29,76 @@
   let raf = 0;
   let overlay: { kind: "message" | "loading"; text: string } | null = { kind: "message", text: noModel };
   $: loading = overlay?.kind === "loading";
-  $: if (controls) controls.enabled = !loading;
+  let picker: ReturnType<typeof facePicker> | undefined;
+  let cancelAnalysis: (() => void) | undefined;
+  let hoverFrame = 0;
+  let depth = 0;
+  $: if (controls) controls.enabled = !loading && !picker;
+  $: bedEnabled = $placement.bed;
+  $: applyBed(bedEnabled);
+
+  function applyBed(bed: boolean) {
+    if (handle?.mesh && handle.mesh.position.z !== (bed ? depth : 0)) {
+      handle.mesh.position.z = bed ? depth : 0;
+      fit();
+    }
+  }
+
+  function stopPlacement() {
+    cancelAnalysis?.();
+    cancelAnalysis = undefined;
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+    picker?.dispose();
+    picker = undefined;
+    invalidate();
+  }
+
+  function restore() {
+    stopPlacement();
+    const mesh = handle?.mesh;
+    if (!mesh) return;
+    mesh.quaternion.identity();
+    depth = -mesh.geometry.boundingBox!.min.z;
+    mesh.position.z = $placement.bed ? depth : 0;
+    fit();
+  }
+
+  function positionModel(face?: Vector3) {
+    stopPlacement();
+    const mesh = handle?.mesh;
+    if (!mesh) return;
+    cancelAnalysis = analyze(mesh, face, (normal, distance) => {
+      stopPlacement();
+      depth = distance;
+      alignFace(mesh, normal, depth, $placement.bed);
+      fit();
+    }, () => {
+      stopPlacement();
+      status.set({ state: "error", message: "Não foi possível orientar o modelo." });
+    });
+  }
+
+  function togglePicker() {
+    const active = !!picker;
+    stopPlacement();
+    if (!active && handle?.mesh) picker = facePicker(handle.mesh, handle.camera, canvas);
+  }
+
+  function hover(event: PointerEvent) {
+    if (!picker || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      picker?.pick(event);
+      invalidate();
+    });
+  }
+
+  function selectFace(event: PointerEvent) {
+    if (!picker || event.button !== 0) return;
+    const normal = picker.pick(event);
+    if (normal) positionModel(normal);
+  }
   const loadRequest = createLatestRequest();
   const geometryCache = new PlateGeometryCache();
   const emptyPositions = new Float32Array();
@@ -68,9 +140,13 @@
   function showGeometry(index: number, geometry: BufferGeometry) {
     if (!handle) return;
     if (handle.mesh?.geometry !== geometry) {
+      stopPlacement();
       handle.setModel(geometry);
+      depth = -geometry.boundingBox!.min.z;
+      if (!$placement.bed && handle.mesh) handle.mesh.position.z = 0;
       if (get(keepAngle)) fit();
       else orient();
+      if (autoEnabled(get(selectedPath) ?? "", get(placement))) positionModel();
     }
     displayed = index;
     geometryCache.trim(index);
@@ -113,6 +189,7 @@
   async function showPlate(selected: number) {
     const current = project;
     if (!current || selected < 1 || selected > current.plates.length) return;
+    stopPlacement();
     clearTimeout(prefetchTimer);
     const index = selected - 1;
     if (current.attemptedFrom !== index) current.attemptedFrom = undefined;
@@ -196,6 +273,13 @@
   function prevPlate() { goPlate(-1); }
   function nextPlate() { goPlate(1); }
 
+  // Handle an active tool before the file tree consumes Escape to clear its filter.
+  function cancelTool(e: KeyboardEvent) {
+    if (e.key !== "Escape" || !(picker || cancelAnalysis) || !canUseShortcut(e)) return;
+    e.preventDefault();
+    stopPlacement();
+  }
+
   function onKey(e: KeyboardEvent) {
     if (!canUseShortcut(e)) return;
     const k = e.key.toLowerCase();
@@ -215,6 +299,7 @@
   }
 
   function clearModel(retainPreview = false) {
+    stopPlacement();
     clearTimeout(prefetchTimer);
     loadRequest.invalidate();
     if (activeSession) void closeNativeModel(activeSession).catch(() => {});
@@ -331,8 +416,10 @@
     invalidate();
   }
 
-  function orient(direction = new Vector3(.65, .92, 1)) {
-    reorient(direction, new Vector3(0, 1, 0));
+  function orient(direction = new Vector3(.65, -1, .92)) {
+    // At either pole, use an in-plane up vector to keep the view upright.
+    const vertical = direction.x === 0 && direction.y === 0;
+    reorient(direction, vertical ? new Vector3(0, Math.sign(direction.z), 0) : new Vector3(0, 0, 1));
     fit();
   }
 
@@ -358,20 +445,12 @@
 </script>
 
 <div class="viewport-wrap">
-  <canvas bind:this={canvas}></canvas>
+  <canvas bind:this={canvas} class:picking={!!picker} on:pointermove={hover} on:pointerdown={selectFace}
+    on:pointerleave={() => { if (picker) { cancelAnimationFrame(hoverFrame); hoverFrame = 0; picker.hide(); invalidate(); } }}></canvas>
   <div class="top">
     <strong class="filename" title={$selectedPath ?? ""}>{$selectedPath ? basename($selectedPath) : ""}</strong>
     {#if $activeMesh}
-      <nav aria-label="Exibição">
-        <button class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
-          <FileIcon size={18}/> Sólido
-        </button>
-        <button class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5Z M2 7.5 12 13 22 7.5 M12 13V22 M2 17L12 2 22 17"/></svg>
-          Malha
-        </button>
-      </nav>
-      <button title="Detalhes (I)" aria-label="Detalhes" aria-expanded={$detailsOpen} on:click={() => detailsOpen.set(!$detailsOpen)}>
+      <button title="" data-tip="Detalhes (I)" aria-label="Detalhes" aria-expanded={$detailsOpen} on:click={() => detailsOpen.set(!$detailsOpen)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11V17 M12 7V7.5"/></svg>
         <span>Detalhes</span>
       </button>
@@ -379,7 +458,7 @@
   </div>
   {#if plates}
     <nav class="plates" aria-label="Placas de impressão">
-      <button aria-label="Placa anterior" title="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}>‹</button>
+      <button aria-label="Placa anterior" data-tip="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 9 12 15 18"/></svg></button>
       <div class="choice" title={plates[shownIndex - 1].name}>
         <b aria-live="polite">Placa {shownIndex} de {plates.length} ▾</b>
         <span class="filename">{plates[shownIndex - 1].name}</span>
@@ -395,23 +474,38 @@
           {/each}
         </select>
       </div>
-      <button aria-label="Próxima placa" title="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}>›</button>
+      <button aria-label="Próxima placa" data-tip="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 15 12 9 18"/></svg></button>
     </nav>
   {/if}
   {#if $activeMesh}
     <ViewCube bind:this={cube} {orient} {rotate}/>
-    <nav class="dock" aria-label="Câmera">
-      <button title="Enquadrar (F)" on:click={fit}>
+    <nav class="dock" aria-label="Câmera, exibição e orientação do modelo">
+      <button aria-label="Enquadrar" data-tip="Enquadrar modelo (F)" on:click={fit}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15 M8 8H16V16H8Z"/></svg>
-        Enquadrar
+      </button>
+      <button data-tip="Afastar" aria-label="Afastar" on:click={() => zoom(1.25)}>−</button>
+      <button data-tip="Aproximar" aria-label="Aproximar" on:click={() => zoom(.8)}>+</button>
+      <i></i>
+      <button aria-label="Sólido" data-tip="Exibir modelo sólido" class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1 22 6.5 12 12 2 6.5Z M2 8.5 11 13.5V23L2 18Z M13 13.5 22 8.5V18L13 23Z"/></svg>
+      </button>
+      <button aria-label="Malha" data-tip="Exibir malha de triângulos" class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5Z M2 7.5 12 13 22 7.5 M12 13V22 M2 17L12 2 22 17"/></svg>
+      </button>
+      <button aria-label="Grade" data-tip="Mostrar ou ocultar grade (G)" class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
       </button>
       <i></i>
-      <button title="Afastar" aria-label="Afastar" on:click={() => zoom(1.25)}>−</button>
-      <button title="Aproximar" aria-label="Aproximar" on:click={() => zoom(.8)}>+</button>
-      <i></i>
-      <button title="Grade (G)" class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
-        Grade
+      <button disabled={loading} aria-busy={!!cancelAnalysis} aria-label={cancelAnalysis ? "Cancelar cálculo" : "Orientar automaticamente"}
+        data-tip="Orientar pela maior área de apoio" on:click={() => cancelAnalysis ? stopPlacement() : positionModel()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21H21 M4 13L12 5L17 10L9 18Z M18 2V8 M15 5H21 M20 13V17 M18 15H22"/></svg>
+      </button>
+      <button disabled={loading} class:active={!!picker} aria-pressed={!!picker} on:click={togglePicker}
+        aria-label="Selecionar face" data-tip={picker ? "Cancelar seleção (Esc)" : "Selecionar face para apoiar no plano"}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7L12 2L21 7V17L12 22L3 17Z M3 7L12 12L21 7 M12 12V22"/><path fill="currentColor" d="M3 7L12 12V22L3 17Z"/></svg>
+      </button>
+      <button disabled={loading} on:click={restore} aria-label="Restaurar orientação original" data-tip="Restaurar orientação original">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4V10H9 M3 10A9 9 0 1 1 5 18"/></svg>
       </button>
     </nav>
     {#if $detailsOpen}<RightProps />{/if}
@@ -426,9 +520,17 @@
     </div>
   {/if}
 </div>
-<svelte:window on:keydown={onKey} />
+<svelte:window on:keydown|capture={cancelTool} on:keydown={onKey} />
 
 <style>
+  canvas.picking { cursor:crosshair }
+  .top button > * { pointer-events:none }
+  .dock button { width:clamp(26px, calc(11cqw - 6px), 36px); height:36px; padding:0 }
+  .dock button[aria-busy="true"]::before {
+    content:""; position:absolute; bottom:1px; width:16px; height:2px; background:var(--accent);
+    opacity:0; animation:busy .7s .35s infinite alternate;
+  }
+  @keyframes busy { to { opacity:1 } }
   .loading-overlay {
     background: color-mix(in srgb, var(--bg) 65%, transparent);
     pointer-events: auto;

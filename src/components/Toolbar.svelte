@@ -73,17 +73,17 @@
 </script>
 
 <header aria-label="Explorador de modelos">
-  <button title="Abrir pasta" aria-label="Abrir pasta" on:click={() => choose(true)}>
+  <button aria-label="Abrir pasta" on:click={() => choose(true)}>
     <FolderIcon size={16} /><span>Abrir pasta</span>
   </button>
-  <button title="Abrir arquivo" aria-label="Abrir arquivo" on:click={() => choose(false)}>
+  <button aria-label="Abrir arquivo" on:click={() => choose(false)}>
     <FileIcon size={16} /><span>Abrir arquivo</span>
   </button>
-  <button class="refresh" title="Atualizar lista" aria-label="Atualizar lista" disabled={!$rootPath || refreshing}
+  <button class="refresh" aria-label="Atualizar lista" disabled={!$rootPath || refreshing}
     aria-busy={refreshing} on:click={refresh}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -2 8 M20 4v6h-6"/></svg>
   </button>
-  <button title="Recolher pastas" aria-label="Recolher pastas" disabled={!$fileTree.length} on:click={collapse}>
+  <button aria-label="Recolher pastas" disabled={!$fileTree.length} on:click={collapse}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h12v12 M4 7h12v13H4Z M7 13.5h6"/></svg>
   </button>
 </header>
