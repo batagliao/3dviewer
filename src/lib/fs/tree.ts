@@ -88,3 +88,10 @@ export function searchTree(tree: FileNode[], text: string): FileNode[] {
     return children.length ? [{ ...node, expanded: true, children }] : [];
   });
 }
+
+export function collapseFolders(tree: FileNode[]): FileNode[] {
+  return tree.map(node => node.isDir ? {
+    ...node, expanded: false,
+    children: node.children && collapseFolders(node.children)
+  } : node);
+}

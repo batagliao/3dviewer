@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Toolbar from "./Toolbar.svelte";
   import FileIcon from "./FileIcon.svelte";
   import FolderIcon from "./FolderIcon.svelte";
   import type { FileNode } from "../lib/3d/types";
@@ -77,41 +78,44 @@
 
 <svelte:window on:keydown={keydown} />
 <aside>
-  <label class="search">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
-    <input type="search" bind:this={search} bind:value={$filter} placeholder="Filtrar modelos"
-      aria-label="Filtrar modelos nas pastas carregadas" title="Busca nas pastas já carregadas"
-      on:keydown={e => {
-        if (e.key === "Escape") { filter.set(""); search.blur(); e.preventDefault(); }
-        else if (e.key === "Enter") { search.blur(); select(rows.find(n => !n.isDir)?.path ?? null); }
-      }} />
-    <kbd>/</kbd>
-  </label>
-  <h3 title={$rootPath}>{basename($rootPath) || "Modelos"}</h3>
-  {#snippet branch(nodes: FileNode[], depth: number)}
-    {#each nodes as n (n.path)}
-      <div class="tree-row" class:selected={$selectedPath === n.path} class:cursor={folderFocus === n.path}
-        style:padding-left={(depth * 16 + (n.isDir ? 9 : 30)) + "px"}
-        role="treeitem" aria-expanded={n.isDir ? !!n.expanded : undefined}
-        aria-level={depth + 1} aria-selected={$selectedPath === n.path}
-        data-path={n.path} title={n.name} tabindex={tabPath === n.path ? 0 : -1}
-        on:click={() => clickNode(n)} on:keydown={e => { if (e.key === "Enter") clickNode(n); }}>
-        {#if n.isDir}
-          <span class="caret">{n.expanded ? "⌄" : "›"}</span><FolderIcon open={!!n.expanded} size={17} />
-        {:else}
-          <FileIcon ext={n.name.split(".").pop() ?? ""} size={17} />
+  <Toolbar resetFocus={() => folderFocus = null} />
+  <div class="explorer">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
+      <input type="search" bind:this={search} bind:value={$filter} placeholder="Filtrar modelos"
+        aria-label="Filtrar modelos nas pastas carregadas" title="Busca nas pastas já carregadas"
+        on:keydown={e => {
+          if (e.key === "Escape") { filter.set(""); search.blur(); e.preventDefault(); }
+          else if (e.key === "Enter") { search.blur(); select(rows.find(n => !n.isDir)?.path ?? null); }
+        }} />
+      <kbd>/</kbd>
+    </label>
+    <h3 title={$rootPath}>{basename($rootPath) || "Modelos"}</h3>
+    {#snippet branch(nodes: FileNode[], depth: number)}
+      {#each nodes as n (n.path)}
+        <div class="tree-row" class:selected={$selectedPath === n.path} class:cursor={folderFocus === n.path}
+          style:padding-left={(depth * 16 + (n.isDir ? 9 : 30)) + "px"}
+          role="treeitem" aria-expanded={n.isDir ? !!n.expanded : undefined}
+          aria-level={depth + 1} aria-selected={$selectedPath === n.path}
+          data-path={n.path} title={n.name} tabindex={tabPath === n.path ? 0 : -1}
+          on:click={() => clickNode(n)} on:keydown={e => { if (e.key === "Enter") clickNode(n); }}>
+          {#if n.isDir}
+            <span class="caret">{n.expanded ? "⌄" : "›"}</span><FolderIcon open={!!n.expanded} size={17} />
+          {:else}
+            <FileIcon ext={n.name.split(".").pop() ?? ""} size={17} />
+          {/if}
+          <span class="filename">{n.name}</span>
+        </div>
+        {#if n.isDir && n.expanded && n.children}
+          {@render branch(n.children, depth + 1)}
         {/if}
-        <span class="filename">{n.name}</span>
-      </div>
-      {#if n.isDir && n.expanded && n.children}
-        {@render branch(n.children, depth + 1)}
-      {/if}
-    {/each}
-  {/snippet}
-  <div role="tree" aria-label="Arquivos">
-    {@render branch(filtered, 0)}
+      {/each}
+    {/snippet}
+    <div role="tree" aria-label="Arquivos">
+      {@render branch(filtered, 0)}
+    </div>
+    {#if !rows.length}
+      <p>{$filter ? "Nenhum resultado nas pastas carregadas." : $rootPath ? "Pasta vazia ou sem modelos compatíveis." : "Abra uma pasta para navegar pelos modelos."}</p>
+    {/if}
   </div>
-  {#if !rows.length}
-    <p>{$filter ? "Nenhum resultado nas pastas carregadas." : $rootPath ? "Pasta vazia ou sem modelos compatíveis." : "Abra uma pasta para navegar pelos modelos."}</p>
-  {/if}
 </aside>

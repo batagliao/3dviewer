@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import Toolbar from "./components/Toolbar.svelte";
   import LeftTree from "./components/LeftTree.svelte";
   import Viewport from "./components/Viewport.svelte";
   import PanelResizer from "./components/PanelResizer.svelte";
@@ -22,7 +21,6 @@
 
 <svelte:window on:keydown={keydown} />
 <div class="app">
-  <Toolbar />
   <div class="main" style:--width={$panelWidths.left + 'px'} bind:this={mainEl}>
     <LeftTree />
     <PanelResizer side="left" container={mainEl} />

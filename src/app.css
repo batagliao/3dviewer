@@ -15,7 +15,7 @@
 * { box-sizing:border-box }
 html,body,#app,.app { height:100%; margin:0 }
 body { background:var(--bg); color:var(--fg); font:14px "Segoe UI",system-ui,sans-serif }
-.app { display:grid; grid-template-rows:54px 1fr 40px; overflow:hidden }
+.app { display:grid; grid-template-rows:minmax(0,1fr) 40px; overflow:hidden }
 .main { display:grid; min-height:0; grid-template-columns:min(var(--width),calc(100% - 426px)) 6px 1fr }
 button,input,select { font:inherit; color:inherit; border:none; background:none; border-radius:6px }
 button { display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px; cursor:pointer; white-space:nowrap }
@@ -23,16 +23,30 @@ button:hover,.tree-row:hover { background:var(--hover) }
 button:disabled { opacity:.5; cursor:wait }
 :focus-visible,.choice:focus-within { outline:2px solid var(--accent); outline-offset:-2px }
 svg:not([width]) { width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
-header,footer,nav,.top,.search { display:flex; align-items:center; gap:10px }
-header,footer { padding:0 18px; background:var(--panel) }
-header { border-bottom:1px solid var(--border) }
-header>svg { color:var(--accent) }
-header strong { font-size:17px; letter-spacing:-.45px; margin-right:14px }
-.primary { background:var(--accent); color:var(--ink); font-weight:600; padding:7px 13px }
-.primary:hover { background:var(--accent); filter:brightness(1.1) }
-header .primary svg.folder { color:inherit }
-.settings { margin-left:auto }
-aside { background:var(--panel); padding:18px 9px; overflow:auto; min-height:0 }
+footer,nav,.top,.search { display:flex; align-items:center; gap:10px }
+footer { padding:0 18px; background:var(--panel) }
+aside { display:flex; flex-direction:column; background:var(--panel); min-height:0; min-width:0; container-type:inline-size }
+
+header { display:flex; align-items:center; gap:2px; padding:0 5px; min-height:44px; border-bottom:1px solid var(--border) }
+header button { padding:0 4px; height:30px; gap:4px; font-size:12px }
+header button:disabled { cursor:default; opacity:.4 }
+header button svg.folder { color:inherit }
+.refresh { margin-left:auto }
+.refresh, header button:last-child { color:var(--dim) }
+header svg { width:16px; height:16px }
+aside > p { margin:8px; overflow-wrap:anywhere }
+@media (prefers-reduced-motion:no-preference) {
+  .refresh[aria-busy="true"] svg { animation:refresh-spin 1s linear infinite }
+}
+@keyframes refresh-spin { to { transform:rotate(360deg) } }
+@container (max-width:254px) {
+  header button span { display:none }
+  header button { width:32px }
+}
+.explorer { padding:13px 9px; overflow:auto; flex:1 }
+footer .settings { color:var(--dim); border-left:1px solid var(--border); border-radius:0; padding:5px 0 5px 15px }
+footer .settings:hover { color:var(--accent) }
+footer button + .settings { margin-left:auto }
 .search { background:var(--field); border:1px solid var(--border); padding:7px 8px; margin:0 3px 20px; border-radius:7px; color:var(--dim) }
 .search input { min-width:0; width:100%; color:var(--fg); outline:none }
 .search:focus-within { border-color:var(--accent) }
