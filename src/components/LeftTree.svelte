@@ -97,10 +97,14 @@
           style:padding-left={(depth * 16 + (n.isDir ? 9 : 30)) + "px"}
           role="treeitem" aria-expanded={n.isDir ? !!n.expanded : undefined}
           aria-level={depth + 1} aria-selected={$selectedPath === n.path}
-          data-path={n.path} title={n.name} tabindex={tabPath === n.path ? 0 : -1}
+          data-path={n.path} data-tip={n.name} tabindex={tabPath === n.path ? 0 : -1}
           on:click={() => clickNode(n)} on:keydown={e => { if (e.key === "Enter") clickNode(n); }}>
           {#if n.isDir}
-            <span class="caret">{n.expanded ? "⌄" : "›"}</span><FolderIcon open={!!n.expanded} size={17} />
+            <svg class="caret" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+              <path d="M4.5 2.5 8.5 6.5 4.5 10.5" transform={n.expanded ? "rotate(90 6.5 6.5)" : undefined}
+                fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <FolderIcon open={!!n.expanded} size={17} />
           {:else}
             <FileIcon ext={n.name.split(".").pop() ?? ""} size={17} />
           {/if}

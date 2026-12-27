@@ -55,10 +55,10 @@ input::placeholder { color:var(--dim) }
 h3 { margin:0 10px 11px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--dim) }
 .tree-row { display:flex; align-items:center; gap:8px; padding-right:6px; height:35px; margin:1px 0; cursor:pointer; border-radius:6px; user-select:none }
 .filename,h3,.stats { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.caret { flex:0 0 13px; font-size:18px; color:var(--dim) }
-.tree-row.cursor { background:var(--hover) }
+.caret { flex:none; color:var(--dim) }
+.tree-row:focus-visible { outline:none }
+.tree-row.cursor,.tree-row:focus-visible { background:var(--hover) }
 button.active,.tree-row.selected { background:var(--selected); color:var(--accent) }
-.tree-row.selected { box-shadow:inset 3px 0 var(--accent) }
 .panel-resizer { background:var(--panel); cursor:col-resize; touch-action:none; border-right:1px solid var(--border) }
 .panel-resizer:hover,.panel-resizer.dragging { border-color:var(--accent) }
 body.resizing,body.resizing * { cursor:col-resize; user-select:none }

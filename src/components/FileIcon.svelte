@@ -32,6 +32,9 @@
     flex: none;
     vertical-align: -2px;
   }
+  :global(.tree-row) svg {
+    transform: translateX(-2px);
+  }
   .ext-stl {
     color: #4f9cf9;
   }
