@@ -19,7 +19,9 @@
   let handle: ReturnType<typeof createScene> | null = null;
   let controls: ReturnType<typeof createControls> | null = null;
   let raf = 0;
-  let overlay = noModel;
+  let overlay: { kind: "message" | "loading"; text: string } | null = { kind: "message", text: noModel };
+  $: loading = overlay?.kind === "loading";
+  $: if (controls) controls.enabled = !loading;
   const loadRequest = createLatestRequest();
   const geometryCache = new PlateGeometryCache();
   const emptyPositions = new Float32Array();
@@ -63,7 +65,7 @@
       fit();
     }
     geometryCache.trim(index);
-    overlay = "";
+    overlay = null;
   }
 
   function publishPlate(current: Project, index: number, mesh: MeshData) {
@@ -115,7 +117,7 @@
       schedulePrefetch();
       return;
     }
-    overlay = `Loading plate ${selected}…`;
+    overlay = { kind: "loading", text: `Loading plate ${selected} of ${current.plates.length}…` };
     status.set({ state: "loading", message: `Loading plate ${selected}/${current.plates.length}…` });
     if (!pending) await requestPlate(current, index);
   }
@@ -155,7 +157,7 @@
       if (prefetch) retrySelected = true;
       else {
         const message = error instanceof Error ? error.message : String(error);
-        overlay = `Failed to load plate ${index + 1}:\n${message}`;
+        overlay = { kind: "message", text: `Failed to load plate ${index + 1}:\n${message}` };
         status.set({ state: "error", message });
       }
     } finally {
@@ -172,7 +174,7 @@
   }
 
   function goPlate(direction: -1 | 1) {
-    if (!project) return;
+    if (loading || !project) return;
     const n = project.plates.length;
     project.direction = direction;
     plateIndex.set(((get(plateIndex) - 1 + direction + n) % n) + 1);
@@ -206,7 +208,7 @@
     const sessionId = crypto.randomUUID();
     activeSession = sessionId;
     status.set({ state: "loading", message: `Loading ${path}…` });
-    overlay = "Loading…";
+    overlay = { kind: "loading", text: "Loading model…" };
     try {
       const result = await beginNativeModel(path, sessionId);
       if (!isCurrent()) {
@@ -236,7 +238,7 @@
       clearModel();
       const message = error instanceof Error ? error.message : String(error);
       status.set({ state: "error", message });
-      overlay = `Failed to load:\n${path}\n${message}`;
+      overlay = { kind: "message", text: `Failed to load:\n${path}\n${message}` };
     }
   }
 
@@ -254,7 +256,7 @@
         clearModel();
         if (path) void openFile(path);
         else {
-          overlay = noModel;
+          overlay = { kind: "message", text: noModel };
           status.set({ state: "empty", message: "No file loaded" });
         }
       }),
@@ -289,35 +291,125 @@
 
 <div class="viewport-wrap">
   <canvas bind:this={canvas}></canvas>
-  {#if overlay}
-    <div class="overlay"><pre>{overlay}</pre></div>
+  <div class:overlay={loading} class:loading-overlay={loading} role="status">
+    {#if overlay?.kind === "loading"}
+      <div class="loading-card">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>{overlay.text}</span>
+      </div>
+    {/if}
+  </div>
+  {#if overlay?.kind === "message"}
+    <div class="overlay"><pre>{overlay.text}</pre></div>
   {/if}
   {#if plates}
-    <div class="plate-pill">Plate {shownIndex} / {plates.length} · {plates[shownIndex - 1].name}</div>
-    <button class="plate-nav left" aria-label="Previous plate" on:click={prevPlate}>‹</button>
-    <button class="plate-nav right" aria-label="Next plate" on:click={nextPlate}>›</button>
+    <div class="plate-switcher" role="group" aria-label="Plate navigation">
+      <button class="plate-nav" aria-label="Previous plate" disabled={loading} on:click={prevPlate}>
+        <span class="plate-arrow" aria-hidden="true">‹</span> Prev
+      </button>
+      <div class="plate-details">
+        <span class="plate-count">Plate {shownIndex} of {plates.length}</span>
+        <span class="plate-name" title={plates[shownIndex - 1].name}>{plates[shownIndex - 1].name}</span>
+      </div>
+      <button class="plate-nav" aria-label="Next plate" disabled={loading} on:click={nextPlate}>
+        Next <span class="plate-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
   {/if}
 </div>
 <svelte:window on:keydown={onKey} />
 
 <style>
-  .plate-pill {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: color-mix(in srgb, var(--bg-toolbar) 88%, transparent);
-    border: 1px solid var(--border); border-radius: 999px;
-    padding: 4px 14px; font-size: 12px; color: var(--fg);
-    pointer-events: none; white-space: nowrap;
+  .loading-overlay {
+    background: color-mix(in srgb, var(--bg) 65%, transparent);
+    pointer-events: auto;
+    cursor: wait;
+  }
+  .loading-card {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    width: min(100%, 240px);
+    padding: 24px 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+    color: var(--fg);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .loading-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(1turn); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-spinner { animation: none; }
+  }
+  .plate-switcher {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  }
+  .plate-details {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+    width: 180px;
+    text-align: center;
+  }
+  .plate-count {
+    font-weight: 600;
+  }
+  .plate-name {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg-dim);
+    font-size: 12px;
   }
   .plate-nav {
-    position: absolute; top: 50%; transform: translateY(-50%);
-    width: 36px; height: 36px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; line-height: 1; padding: 0 0 2px 0;
-    background: color-mix(in srgb, var(--bg-toolbar) 88%, transparent);
-    border: 1px solid var(--border);
-    opacity: 0.75; cursor: pointer;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 64px;
+    min-height: 40px;
+    background: var(--bg-toolbar);
+    border-color: var(--accent);
+    font-weight: 600;
   }
-  .plate-nav:hover { opacity: 1; border-color: var(--accent); }
-  .plate-nav.left { left: 12px; }
-  .plate-nav.right { right: 12px; }
+  .plate-arrow {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .plate-nav:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--bg-toolbar) 80%, var(--accent));
+  }
+  .plate-nav:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .plate-nav:disabled { opacity: 0.45; cursor: wait; }
 </style>
