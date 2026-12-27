@@ -20,5 +20,14 @@ export const rootPath = writable<string>("");
 /** Pixel widths of the resizable left/right side panels. */
 export const panelWidths = writable<PanelWidths>({
   left: DEFAULT_PANEL_WIDTH,
-  right: DEFAULT_PANEL_WIDTH
+  right: 0
 });
+
+export const filter = writable("");
+export const detailsOpen = writable(false);
+export const modal = writable<"help" | "settings" | null>(null);
+export const theme = writable<"dark" | "light" | "system">("dark");
+export const rotationStep = writable(30);
+export const keepAngle = writable(true);
+export const activeMesh = writable<MeshData | null>(null);
+export const memory = writable({ geometry: 0, cache: 0, budget: 0 });

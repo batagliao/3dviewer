@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { BufferGeometry } from "three";
+  import { Vector3, type BufferGeometry } from "three";
+  import ViewCube from "./ViewCube.svelte";
+  import RightProps from "./RightProps.svelte";
+  import FileIcon from "./FileIcon.svelte";
+  import { basename, canUseShortcut } from "../lib/ui/preferences";
   import { createScene } from "../lib/3d/scene";
   import { createControls } from "../lib/3d/controls";
   import { PlateGeometryCache } from "../lib/3d/plateGeometry";
@@ -10,11 +14,12 @@
   import { createLatestRequest } from "../lib/3d/latestRequest";
   import {
     selectedPath, meshData, fileSize, renderMode, plateIndex,
-    showGrid, showAxes, darkMode, status
+    showGrid, showAxes, darkMode, status, activeMesh, memory, keepAngle, rotationStep, detailsOpen
   } from "../lib/stores/app";
   import { get } from "svelte/store";
 
-  const noModel = "No file loaded — pick a file from the tree or toolbar.";
+  const noModel = "Escolha um modelo na árvore ou abra um arquivo STL, OBJ ou 3MF.";
+  let cube: ViewCube;
   let canvas: HTMLCanvasElement;
   let handle: ReturnType<typeof createScene> | null = null;
   let controls: ReturnType<typeof createControls> | null = null;
@@ -41,6 +46,7 @@
     attemptedFrom?: number;
   }
   let project: Project | null = null;
+  let displayed = 0;
   $: plates = project?.plates;
   $: shownIndex = plates ? Math.min(Math.max($plateIndex, 1), plates.length) : 0;
 
@@ -53,6 +59,7 @@
     // update() can emit change; coalesce it with the frame already in progress.
     const moving = controls?.update();
     handle?.renderer.render(handle.scene, handle.camera);
+    if (handle) cube?.sync(handle.camera);
     raf = 0;
     if (moving) invalidate();
     else schedulePrefetch();
@@ -62,9 +69,13 @@
     if (!handle) return;
     if (handle.mesh?.geometry !== geometry) {
       handle.setModel(geometry);
-      fit();
+      if (get(keepAngle)) fit();
+      else orient();
     }
+    displayed = index;
     geometryCache.trim(index);
+    activeMesh.set(geometryCache.peek(index) ?? null);
+    memory.set(geometryCache.usage(index));
     overlay = null;
   }
 
@@ -95,7 +106,7 @@
     });
     status.set({
       state: "ready",
-      message: `Plate ${index + 1}/${current.plates.length} (${current.plates[index].name}) — ${triangleCount} tris`,
+      message: `Placa ${index + 1}/${current.plates.length} (${current.plates[index].name}) — ${triangleCount} triângulos`,
     });
   }
 
@@ -117,8 +128,8 @@
       schedulePrefetch();
       return;
     }
-    overlay = { kind: "loading", text: `Loading plate ${selected} of ${current.plates.length}…` };
-    status.set({ state: "loading", message: `Loading plate ${selected}/${current.plates.length}…` });
+    overlay = { kind: "loading", text: `Carregando placa ${selected} de ${current.plates.length}…` };
+    status.set({ state: "loading", message: `Carregando placa ${selected}/${current.plates.length}…` });
     if (!pending) await requestPlate(current, index);
   }
 
@@ -151,13 +162,16 @@
         publishPlate(current, index, mesh);
       } else if (prefetch?.from === selected && !raf && !document.hidden) {
         geometryCache.prefetch(index, mesh);
+        memory.set(geometryCache.usage(selected));
       }
     } catch (error) {
       if (project !== current || get(plateIndex) !== index + 1) return;
       if (prefetch) retrySelected = true;
       else {
         const message = error instanceof Error ? error.message : String(error);
-        overlay = { kind: "message", text: `Failed to load plate ${index + 1}:\n${message}` };
+        // Keep the selector and stats in sync with the last successful plate.
+        plateIndex.set(displayed + 1);
+        overlay = { kind: "message", text: `Falha ao carregar a placa ${index + 1}:\n${message}\nEsc para fechar` };
         status.set({ state: "error", message });
       }
     } finally {
@@ -183,21 +197,35 @@
   function nextPlate() { goPlate(1); }
 
   function onKey(e: KeyboardEvent) {
-    if (!plates) return;
-    const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-    if (e.key === "PageUp") prevPlate();
-    else if (e.key === "PageDown") nextPlate();
+    if (!canUseShortcut(e)) return;
+    const k = e.key.toLowerCase();
+    if (k === "escape") {
+      detailsOpen.set(false);
+      if (project && overlay?.kind === "message") overlay = null;
+    }
+    else if (k === "g") showGrid.update(value => !value);
+    else if (!$activeMesh || loading) return;
+    else if (k === "f") fit();
+    else if (k === "home") orient();
+    else if (k === "i") detailsOpen.update(value => !value);
+    else if (plates && k === "pageup") prevPlate();
+    else if (plates && k === "pagedown") nextPlate();
+    else return;
+    e.preventDefault();
   }
 
-  function clearModel() {
+  function clearModel(retainPreview = false) {
     clearTimeout(prefetchTimer);
     loadRequest.invalidate();
     if (activeSession) void closeNativeModel(activeSession).catch(() => {});
     activeSession = null;
     project = null;
-    handle?.setModel(null);
-    geometryCache.clear();
+    if (retainPreview) geometryCache.retainOnly(displayed);
+    else {
+      handle?.setModel(null);
+      geometryCache.clear();
+    }
+    activeMesh.set(null);
     meshData.set(null);
     fileSize.set(0);
     plateIndex.set(0);
@@ -207,14 +235,16 @@
     const isCurrent = loadRequest.start();
     const sessionId = crypto.randomUUID();
     activeSession = sessionId;
-    status.set({ state: "loading", message: `Loading ${path}…` });
-    overlay = { kind: "loading", text: "Loading model…" };
+    status.set({ state: "loading", message: `Carregando ${path}…` });
+    overlay = { kind: "loading", text: "Carregando modelo…" };
     try {
       const result = await beginNativeModel(path, sessionId);
       if (!isCurrent()) {
         void closeNativeModel(sessionId).catch(() => {});
         return;
       }
+      handle?.setModel(null);
+      geometryCache.clear();
       const mesh = result.mesh;
       const { geometry } = geometryCache.add(0, mesh);
       fileSize.set(result.fileSize);
@@ -225,10 +255,7 @@
         activeSession = null;
         showGeometry(0, geometry);
         meshData.set(mesh);
-        const note = mesh.sourceFormat === "stl" && get(renderMode) === "textured"
-          ? " (STL has no textures — showing solid)"
-          : "";
-        status.set({ state: "ready", message: `Loaded ${mesh.triangleCount} tris${note}` });
+        status.set({ state: "ready", message: "Modelo carregado" });
       }
     } catch (error) {
       if (!isCurrent()) {
@@ -238,7 +265,7 @@
       clearModel();
       const message = error instanceof Error ? error.message : String(error);
       status.set({ state: "error", message });
-      overlay = { kind: "message", text: `Failed to load:\n${path}\n${message}` };
+      overlay = { kind: "message", text: `Falha ao abrir:\n${path}\n${message}` };
     }
   }
 
@@ -253,11 +280,11 @@
     const unsubs = [
       plateIndex.subscribe(showPlate),
       selectedPath.subscribe((path) => {
-        clearModel();
+        clearModel(!!path);
         if (path) void openFile(path);
         else {
           overlay = { kind: "message", text: noModel };
-          status.set({ state: "empty", message: "No file loaded" });
+          status.set({ state: "empty", message: "Nenhum arquivo aberto" });
         }
       }),
       renderMode.subscribe((mode) => scene.setRenderMode(mode)),
@@ -274,7 +301,7 @@
       cancelAnimationFrame(raf);
       canvas.removeEventListener("webglcontextrestored", invalidate);
       document.removeEventListener("visibilitychange", schedulePrefetch);
-      orbit.dispose();
+      controls?.dispose();
       scene.dispose();
       handle = null;
       controls = null;
@@ -287,33 +314,115 @@
       invalidate();
     }
   }
+
+  // OrbitControls caches the camera up vector at construction. Recreate it
+  // after a roll so subsequent mouse drags follow the new screen axes.
+  function reorient(direction: Vector3, up: Vector3) {
+    if (!handle || !controls) return;
+    const target = controls.target.clone();
+    controls.dispose();
+    const camera = handle.camera;
+    camera.position.copy(direction).add(target);
+    camera.up.copy(up);
+    controls = createControls(camera, canvas);
+    controls.target.copy(target);
+    controls.addEventListener("change", invalidate);
+    controls.update();
+    invalidate();
+  }
+
+  function orient(direction = new Vector3(.65, .92, 1)) {
+    reorient(direction, new Vector3(0, 1, 0));
+    fit();
+  }
+
+  function rotate(axis: number, sign: number) {
+    if (!handle || !controls) return;
+    const { camera } = handle;
+    const angle = sign * (axis === 2 ? 90 : $rotationStep) * Math.PI / 180;
+    const around = new Vector3().setFromMatrixColumn(camera.matrixWorld, axis);
+    const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const direction = camera.position.clone().sub(controls.target);
+    reorient(direction.applyAxisAngle(around, angle), up.applyAxisAngle(around, angle));
+  }
+
+  function zoom(scale: number) {
+    if (!handle || !controls) return;
+    const { camera } = handle;
+    const delta = camera.position.clone().sub(controls.target);
+    delta.setLength(Math.min(camera.far / 2, Math.max(camera.near * 2, delta.length() * scale)));
+    camera.position.copy(controls.target).add(delta);
+    controls.update();
+    invalidate();
+  }
 </script>
 
 <div class="viewport-wrap">
   <canvas bind:this={canvas}></canvas>
-  <div class:overlay={loading} class:loading-overlay={loading} role="status">
-    {#if overlay?.kind === "loading"}
-      <div class="loading-card">
-        <span class="loading-spinner" aria-hidden="true"></span>
-        <span>{overlay.text}</span>
-      </div>
+  <div class="top">
+    <strong class="filename" title={$selectedPath ?? ""}>{$selectedPath ? basename($selectedPath) : ""}</strong>
+    {#if $activeMesh}
+      <nav aria-label="Exibição">
+        <button class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
+          <FileIcon size={18}/> Sólido
+        </button>
+        <button class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5Z M2 7.5 12 13 22 7.5 M12 13V22 M2 17L12 2 22 17"/></svg>
+          Malha
+        </button>
+      </nav>
+      <button title="Detalhes (I)" aria-label="Detalhes" aria-expanded={$detailsOpen} on:click={() => detailsOpen.set(!$detailsOpen)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11V17 M12 7V7.5"/></svg>
+        <span>Detalhes</span>
+      </button>
     {/if}
   </div>
-  {#if overlay?.kind === "message"}
-    <div class="overlay"><pre>{overlay.text}</pre></div>
-  {/if}
   {#if plates}
-    <div class="plate-switcher" role="group" aria-label="Plate navigation">
-      <button class="plate-nav" aria-label="Previous plate" disabled={loading} on:click={prevPlate}>
-        <span class="plate-arrow" aria-hidden="true">‹</span> Prev
-      </button>
-      <div class="plate-details">
-        <span class="plate-count">Plate {shownIndex} of {plates.length}</span>
-        <span class="plate-name" title={plates[shownIndex - 1].name}>{plates[shownIndex - 1].name}</span>
+    <nav class="plates" aria-label="Placas de impressão">
+      <button aria-label="Placa anterior" title="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}>‹</button>
+      <div class="choice" title={plates[shownIndex - 1].name}>
+        <b aria-live="polite">Placa {shownIndex} de {plates.length} ▾</b>
+        <span class="filename">{plates[shownIndex - 1].name}</span>
+        <select aria-label="Escolher placa" disabled={loading} value={shownIndex}
+          on:change={e => {
+            const next = Number(e.currentTarget.value);
+            if (project) project.direction = next < shownIndex ? -1 : 1;
+            plateIndex.set(next);
+            e.currentTarget.blur();
+          }}>
+          {#each plates as plate, i}
+            <option value={i+1}>{i+1} · {plate.name}</option>
+          {/each}
+        </select>
       </div>
-      <button class="plate-nav" aria-label="Next plate" disabled={loading} on:click={nextPlate}>
-        Next <span class="plate-arrow" aria-hidden="true">›</span>
+      <button aria-label="Próxima placa" title="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}>›</button>
+    </nav>
+  {/if}
+  {#if $activeMesh}
+    <ViewCube bind:this={cube} {orient} {rotate}/>
+    <nav class="dock" aria-label="Câmera">
+      <button title="Enquadrar (F)" on:click={fit}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15 M8 8H16V16H8Z"/></svg>
+        Enquadrar
       </button>
+      <i></i>
+      <button title="Afastar" aria-label="Afastar" on:click={() => zoom(1.25)}>−</button>
+      <button title="Aproximar" aria-label="Aproximar" on:click={() => zoom(.8)}>+</button>
+      <i></i>
+      <button title="Grade (G)" class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
+        Grade
+      </button>
+    </nav>
+    {#if $detailsOpen}<RightProps />{/if}
+  {/if}
+  {#if overlay}
+    <div class="overlay" class:loading-overlay={loading} role="status">
+      <div class="loading-card">
+        {#if loading}<span class="loading-spinner" aria-hidden="true"></span>
+        {:else if !$selectedPath}<FileIcon size={40} />{/if}
+        <span>{overlay.text}</span>
+      </div>
     </div>
   {/if}
 </div>
@@ -329,9 +438,11 @@
     display: grid;
     justify-items: center;
     gap: 14px;
-    width: min(100%, 240px);
+    width: min(90%, 360px);
+    max-height: 70%;
+    overflow: auto;
     padding: 24px 16px;
-    background: var(--bg-panel);
+    background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
@@ -354,62 +465,4 @@
   @media (prefers-reduced-motion: reduce) {
     .loading-spinner { animation: none; }
   }
-  .plate-switcher {
-    position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: max-content;
-    max-width: calc(100% - 24px);
-    padding: 6px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
-  }
-  .plate-details {
-    display: grid;
-    justify-items: center;
-    min-width: 0;
-    width: 180px;
-    text-align: center;
-  }
-  .plate-count {
-    font-weight: 600;
-  }
-  .plate-name {
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--fg-dim);
-    font-size: 12px;
-  }
-  .plate-nav {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 64px;
-    min-height: 40px;
-    background: var(--bg-toolbar);
-    border-color: var(--accent);
-    font-weight: 600;
-  }
-  .plate-arrow {
-    font-size: 20px;
-    line-height: 1;
-  }
-  .plate-nav:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bg-toolbar) 80%, var(--accent));
-  }
-  .plate-nav:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .plate-nav:disabled { opacity: 0.45; cursor: wait; }
 </style>

@@ -56,15 +56,16 @@ export function fitCameraToObject(
   camera: THREE.PerspectiveCamera,
   controls: { target: THREE.Vector3; update: () => void },
   object: THREE.Object3D,
-  offset = 1.4
+  offset = 1.25
 ): void {
   const box = new THREE.Box3().setFromObject(object);
   const size = box.getSize(new THREE.Vector3()).length();
   const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size, 1e-6);
   const fov = (camera.fov * Math.PI) / 180;
-  let dist = (maxDim / 2 / Math.tan(fov / 2)) * offset;
-  const dir = new THREE.Vector3(1, 0.7, 1).normalize();
+  const halfAngle = Math.atan(Math.tan(fov / 2) * Math.min(1, camera.aspect));
+  const dist = maxDim * offset / (2 * Math.sin(halfAngle));
+  const dir = camera.position.clone().sub(controls.target).normalize();
   camera.position.copy(center).addScaledVector(dir, dist);
   camera.near = Math.max(dist / 1000, 0.01);
   camera.far = dist * 100;

@@ -1,29 +1,90 @@
 <script lang="ts">
-  import { renderMode, showGrid, showAxes, darkMode, selectedPath, status } from "../lib/stores/app";
-  import type { RenderMode } from "../lib/3d/types";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import { selectedPath, fileTree, filter, rootPath, status } from "../lib/stores/app";
+  import { listDirectory } from "../lib/fs/tauriFs";
+  import type { FileNode } from "../lib/3d/types";
+  import { sortNodes, collapseFolders } from "../lib/fs/tree";
+  import FileIcon from "./FileIcon.svelte";
+  import FolderIcon from "./FolderIcon.svelte";
 
-  function setMode(m: RenderMode) { renderMode.set(m); }
+  export let resetFocus: () => void;
+  let refreshing = false;
+  let refreshError = "";
 
-  async function openFile() {
+  async function choose(folder: boolean) {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const f = await open({ filters: [{ name: "3D models", extensions: ["stl", "obj", "3mf"] }] });
-      if (typeof f === "string") selectedPath.set(f);
-    } catch (e) {
-      status.set({ state: "error", message: String(e instanceof Error ? e.message : e) });
+      const path = await open(folder ? { directory: true } :
+        { filters: [{ name: "Modelos 3D", extensions: ["stl", "obj", "3mf"] }] });
+      if (typeof path !== "string") return;
+      if (folder) {
+        const nodes = await listDirectory(path);
+        refreshError = "";
+        resetFocus();
+        rootPath.set(path);
+        fileTree.set(sortNodes(nodes));
+        filter.set("");
+        selectedPath.set(null);
+      } else {
+        selectedPath.set(path);
+      }
+    } catch (error) {
+      status.set({ state: "error", message: String(error) });
     }
+  }
+
+  async function refresh() {
+    if (!$rootPath || refreshing) return;
+    refreshing = true;
+    refreshError = "";
+    const root = $rootPath;
+    const listings = new Map<string, FileNode[]>();
+    // Only revisit directories already loaded by the user, including filtered ones.
+    async function read(path: string, previous: FileNode[]) {
+      const nodes = sortNodes(await listDirectory(path));
+      listings.set(path, nodes);
+      const folders = new Set(nodes.filter(n => n.isDir).map(n => n.path));
+      for (const dir of previous) {
+        if (dir.loaded && folders.has(dir.path)) await read(dir.path, dir.children ?? []);
+      }
+    }
+    function merge(path: string, previous: FileNode[]): FileNode[] {
+      const old = new Map(previous.map(n => [n.path, n]));
+      return (listings.get(path) ?? previous).map(node => {
+        const dir = old.get(node.path);
+        if (!node.isDir || !dir?.loaded) return node;
+        return { ...dir, children: merge(dir.path, dir.children ?? []) };
+      });
+    }
+    try {
+      await read(root, $fileTree);
+      if ($rootPath === root) fileTree.update(tree => merge(root, tree));
+    } catch (error) {
+      if ($rootPath === root) refreshError = "Falha ao atualizar: " + String(error);
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  function collapse() {
+    filter.set("");
+    resetFocus();
+    fileTree.update(collapseFolders);
   }
 </script>
 
-<div class="toolbar">
-  <button on:click={openFile}>Open file</button>
-  <span style="width:8px"></span>
-  <button class:active={$renderMode === "solid"} on:click={() => setMode("solid")}>Solid</button>
-  <button class:active={$renderMode === "wireframe"} on:click={() => setMode("wireframe")}>Wireframe</button>
-  <button class:active={$renderMode === "textured"} on:click={() => setMode("textured")}>Textured</button>
-  <span style="width:8px"></span>
-  <button class:active={$showGrid} on:click={() => showGrid.set(!$showGrid)}>Grid</button>
-  <button class:active={$showAxes} on:click={() => showAxes.set(!$showAxes)}>Axes</button>
-  <span style="flex:1"></span>
-  <button on:click={() => darkMode.set(!$darkMode)}>{$darkMode ? "☀ Light" : "🌙 Dark"}</button>
-</div>
+<header aria-label="Explorador de modelos">
+  <button title="Abrir pasta" aria-label="Abrir pasta" on:click={() => choose(true)}>
+    <FolderIcon size={16} /><span>Abrir pasta</span>
+  </button>
+  <button title="Abrir arquivo" aria-label="Abrir arquivo" on:click={() => choose(false)}>
+    <FileIcon size={16} /><span>Abrir arquivo</span>
+  </button>
+  <button class="refresh" title="Atualizar lista" aria-label="Atualizar lista" disabled={!$rootPath || refreshing}
+    aria-busy={refreshing} on:click={refresh}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -2 8 M20 4v6h-6"/></svg>
+  </button>
+  <button title="Recolher pastas" aria-label="Recolher pastas" disabled={!$fileTree.length} on:click={collapse}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h12v12 M4 7h12v13H4Z M7 13.5h6"/></svg>
+  </button>
+</header>
+{#if refreshError}<p role="alert">{refreshError}</p>{/if}

@@ -77,3 +77,21 @@ export function toggleExpanded(tree: FileNode[], dirPath: string): FileNode[] {
     return n;
   });
 }
+
+/** Filter the loaded subtree without mutating expansion state or doing disk I/O. */
+export function searchTree(tree: FileNode[], text: string): FileNode[] {
+  const query = text.trim().toLowerCase();
+  if (!query) return tree;
+  return tree.flatMap((node): FileNode[] => {
+    if (!node.isDir) return node.name.toLowerCase().includes(query) ? [node] : [];
+    const children = searchTree(node.children ?? [], query);
+    return children.length ? [{ ...node, expanded: true, children }] : [];
+  });
+}
+
+export function collapseFolders(tree: FileNode[]): FileNode[] {
+  return tree.map(node => node.isDir ? {
+    ...node, expanded: false,
+    children: node.children && collapseFolders(node.children)
+  } : node);
+}

@@ -19,15 +19,15 @@ export interface SceneHandle {
 }
 
 export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): SceneHandle {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1e1e1e);
+  renderer.toneMappingExposure = 0.86;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
-  camera.position.set(100, 70, 100);
+  camera.position.set(65, 92, 100);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
   const dir = new THREE.DirectionalLight(0xffffff, 2.0);
@@ -41,7 +41,9 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   pmrem.dispose();
   scene.environment = environment.texture;
 
-  const grid = new THREE.GridHelper(200, 20);
+  const grid = new THREE.GridHelper(480, 48, 0x8092a4, 0x8092a4);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.14;
   scene.add(grid);
   const axes = new THREE.AxesHelper(50);
   axes.visible = false;
@@ -49,8 +51,8 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
 
   let mesh: THREE.Mesh | null = null;
   let mode: RenderMode = "solid";
-  const solidMat = new THREE.MeshStandardMaterial({ color: 0x4f9cf9, roughness: 0.45, metalness: 0.1 });
-  const wireMat = new THREE.MeshBasicMaterial({ wireframe: true, color: 0x4f9cf9 });
+  const solidMat = new THREE.MeshStandardMaterial({ color: 0xf69b49, roughness: 0.45, metalness: 0.1 });
+  const wireMat = new THREE.MeshBasicMaterial({ wireframe: true, color: 0xf69b49 });
 
   function applyMaterial() {
     if (!mesh) return;
@@ -80,13 +82,21 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
     grid,
     axes,
     setTheme(dark: boolean) {
-      (scene.background as THREE.Color).set(dark ? 0x1e1e1e : 0xf3f4f6);
+      grid.material.opacity = dark ? 0.14 : 0.28;
+      wireMat.color.set(dark ? 0xf69b49 : 0x8a4900);
       invalidate();
     },
     setModel(geo: THREE.BufferGeometry | null) {
       if (mesh) scene.remove(mesh);
       mesh = geo ? new THREE.Mesh(geo, solidMat) : null;
       if (mesh) {
+        const box = mesh.geometry.boundingBox;
+        if (box) {
+          const scale = Math.max(...box.getSize(new THREE.Vector3()).toArray(), 0.001) / 120;
+          grid.scale.setScalar(scale);
+          grid.position.y = box.min.y - scale * 0.3;
+          axes.scale.setScalar(scale);
+        }
         scene.add(mesh);
         applyMaterial();
       }
