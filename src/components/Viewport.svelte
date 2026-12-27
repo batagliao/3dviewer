@@ -458,7 +458,7 @@
   </div>
   {#if plates}
     <nav class="plates" aria-label="Placas de impressão">
-      <button aria-label="Placa anterior" data-tip="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}>‹</button>
+      <button aria-label="Placa anterior" data-tip="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 9 12 15 18"/></svg></button>
       <div class="choice" title={plates[shownIndex - 1].name}>
         <b aria-live="polite">Placa {shownIndex} de {plates.length} ▾</b>
         <span class="filename">{plates[shownIndex - 1].name}</span>
@@ -474,7 +474,7 @@
           {/each}
         </select>
       </div>
-      <button aria-label="Próxima placa" data-tip="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}>›</button>
+      <button aria-label="Próxima placa" data-tip="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 15 12 9 18"/></svg></button>
     </nav>
   {/if}
   {#if $activeMesh}
