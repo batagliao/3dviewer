@@ -1,15 +1,15 @@
 :root {
   color-scheme: dark;
   --bg:#14181e; --panel:#191e25; --surface:#222a34; --hover:#323c47;
-  --border:#323943; --fg:#e7edf4; --dim:#a2afbf; --accent:#69e3c1;
-  --selected:#1b3938; --cube:#414e5f; --field:#11161b; --ink:#10251f;
+  --border:#323943; --fg:#e7edf4; --dim:#a2afbf; --accent:#91b8e2;
+  --selected:#203652; --cube:#414e5f; --field:#11161b; --ink:#10251f;
   --stage:radial-gradient(ellipse at 48% 42%,#333c49,#171d25 78%);
 }
 :root.light {
   color-scheme:light;
   --bg:#f1f4f8; --panel:#fafbfd; --surface:white; --hover:#e0e8f0;
-  --border:#c8d3df; --fg:#1e3043; --dim:#506176; --accent:#006954;
-  --selected:#d7f4ec; --cube:#e1ebf4; --field:white; --ink:white;
+  --border:#c8d3df; --fg:#1e3043; --dim:#506176; --accent:#305da8;
+  --selected:#dceafa; --cube:#e1ebf4; --field:white; --ink:white;
   --stage:radial-gradient(#fff,#d8e3ee);
 }
 * { box-sizing:border-box }
@@ -22,8 +22,7 @@ button { display:flex; align-items:center; justify-content:center; gap:8px; padd
 .tree-row:hover { background:var(--hover) }
 .app button:enabled:hover { background:var(--hover); color:var(--accent) }
 button:disabled { opacity:.5; cursor:wait }
-:focus-visible:not(select):not(.settings):not(.tree-row) { outline:2px solid var(--accent); outline-offset:-2px }
-select:focus-visible,.settings:focus-visible,.tree-row:focus-visible { outline:none }
+:focus-visible,.choice:has(select:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px }
 svg:not([width]) { width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
 footer,nav,.top,.search { display:flex; align-items:center; gap:10px }
 footer { padding:0 18px; background:var(--panel) }
@@ -102,7 +101,7 @@ h2 { font-size:18px; margin:0 0 18px }
 .close { float:right; font-size:19px; padding:0 7px }
 dialog section,dialog label { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-top:1px solid var(--border); gap:12px }
 dialog select { background:var(--surface); border:1px solid var(--border); padding:6px }
-dialog input { width:19px; height:19px; accent-color:#209779 }
+dialog input { width:19px; height:19px; accent-color:var(--accent) }
 @container (max-width:900px) {
   .plates { top:66px; left:20px; transform:none; max-width:55% }
   .top strong { max-width:48% }
