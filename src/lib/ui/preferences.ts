@@ -1,5 +1,5 @@
 import { derived } from "svelte/store";
-import { darkMode, theme, rotationStep, keepAngle, showGrid, showAxes } from "../stores/app";
+import { darkMode, theme, rotationStep, keepAngle, showGrid, showAxes, placement } from "../stores/app";
 
 const key = "3dviewer.settings.v1";
 export const steps = [15, 30, 45, 90];
@@ -12,11 +12,18 @@ export function setupPreferences() {
     if (typeof values.keep === "boolean") keepAngle.set(values.keep);
     if (typeof values.grid === "boolean") showGrid.set(values.grid);
     if (typeof values.axes === "boolean") showAxes.set(values.axes);
+    placement.update(current => {
+      const next = { ...current };
+      for (const key of Object.keys(next) as (keyof typeof next)[]) {
+        if (typeof values.placement?.[key] === "boolean") next[key] = values.placement[key];
+      }
+      return next;
+    });
   } catch { /* Unavailable storage or invalid settings: keep defaults. */ }
 
   const system = window.matchMedia("(prefers-color-scheme: dark)");
-  const settings = derived([theme, rotationStep, keepAngle, showGrid, showAxes],
-    ([theme, step, keep, grid, axes]) => ({ theme, step, keep, grid, axes }));
+  const settings = derived([theme, rotationStep, keepAngle, showGrid, showAxes, placement],
+    ([theme, step, keep, grid, axes, placement]) => ({ theme, step, keep, grid, axes, placement }));
   const stop = settings.subscribe(values => {
     darkMode.set(values.theme === "system" ? system.matches : values.theme === "dark");
     try { localStorage.setItem(key, JSON.stringify(values)); } catch { /* Session only. */ }

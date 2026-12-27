@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toolbarTips } from "./lib/ui/toolbarTips";
   import { onMount } from "svelte";
   import LeftTree from "./components/LeftTree.svelte";
   import Viewport from "./components/Viewport.svelte";
@@ -20,7 +21,7 @@
 </script>
 
 <svelte:window on:keydown={keydown} />
-<div class="app">
+<div class="app" use:toolbarTips>
   <div class="main" style:--width={$panelWidths.left + 'px'} bind:this={mainEl}>
     <LeftTree />
     <PanelResizer side="left" container={mainEl} />
