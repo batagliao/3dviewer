@@ -1,7 +1,7 @@
 import { derived } from "svelte/store";
 import { darkMode, theme, rotationStep, keepAngle, showGrid, showAxes, placement } from "../stores/app";
 
-const key = "3dviewer.settings.v1";
+const key = "meshpeek.settings.v1";
 export const steps = [15, 30, 45, 90];
 
 export function setupPreferences() {
