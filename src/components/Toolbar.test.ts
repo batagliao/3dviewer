@@ -41,3 +41,30 @@ it("refreshes loaded directories and collapses without closing the displayed mod
     filter.set("");
   }
 });
+
+it("keeps unavailable folders and lets the user retry", async () => {
+  const { recentFolders } = await import("../lib/fs/recentFolders");
+  recentFolders.visit("/models");
+  rootPath.set("/current");
+  vi.mocked(listDirectory).mockRejectedValueOnce(new Error()).mockResolvedValueOnce([]);
+  const target = document.createElement("div");
+  const bar = mount(Toolbar, { target, props: { resetFocus: vi.fn() } });
+  function chooseRecent() {
+    target.querySelector<HTMLButtonElement>('[aria-label="Pastas recentes"]')!.click();
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[title="/models"]')!.click();
+  }
+  try {
+    flushSync();
+    chooseRecent();
+    await vi.waitFor(() => expect(target.querySelector('[role="alert"]')).toBeTruthy());
+    expect(get(rootPath)).toBe("/current");
+    chooseRecent();
+    await vi.waitFor(() => expect(get(rootPath)).toBe("/models"));
+    expect(target.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    await unmount(bar);
+    rootPath.set("");
+    recentFolders.clear();
+  }
+});
