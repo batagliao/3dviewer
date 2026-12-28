@@ -41,7 +41,8 @@
 
 <style>
   .orientation { position:absolute; top:76px; right:8px; width:176px; height:190px; pointer-events:none }
-  button { pointer-events:auto; position:absolute; padding:0 }
+  button { pointer-events:auto; cursor:pointer; position:absolute; padding:0 }
+  .home svg { pointer-events:none }
   .cube { position:absolute; top:75px; right:60px; width:58px; height:58px; transform-style:preserve-3d }
   .cube button { inset:0; background:var(--cube); border:1px solid #899cb1; border-radius:4px; backface-visibility:hidden; font-size:11px; font-weight:650; text-transform:uppercase }
   .turn,.home { width:31px; height:31px; font-size:22px; color:var(--dim) }

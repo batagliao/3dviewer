@@ -25,17 +25,17 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  renderer.toneMappingExposure = 0.86;
+  renderer.toneMappingExposure = 0.68;
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
   camera.up.set(0, 0, 1);
   camera.position.set(65, -100, 92);
 
-  const sky = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+  const sky = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
   sky.position.set(0, 0, 1);
   scene.add(sky);
   const dir = new THREE.DirectionalLight(0xffffff, 2.0);
-  dir.position.set(1, -3, 2).multiplyScalar(100);
+  dir.position.set(-3, -1, 2).multiplyScalar(100);
   scene.add(dir);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -44,6 +44,7 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   room.dispose();
   pmrem.dispose();
   scene.environment = environment.texture;
+  scene.environmentIntensity = 0.34;
   scene.environmentRotation.x = Math.PI / 2;
 
   const grid = new THREE.GridHelper(480, 48, 0x8092a4, 0x8092a4);
@@ -58,7 +59,9 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
 
   let mesh: THREE.Mesh | null = null;
   let mode: RenderMode = "solid";
-  const solidMat = new THREE.MeshStandardMaterial({ color: 0xf69b49, roughness: 0.45, metalness: 0.1 });
+  const solidMat = new THREE.MeshStandardMaterial({
+    color: 0xf69b49, roughness: 0.78, metalness: 0,
+  });
   const wireMat = new THREE.MeshBasicMaterial({ wireframe: true, color: 0xf69b49 });
 
   function applyMaterial() {
