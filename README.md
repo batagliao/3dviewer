@@ -49,6 +49,16 @@ and Linux x64 `.deb` and `.AppImage` packages to a draft release. Publish the
 draft after all three jobs pass. To rerun packaging for a tag that already
 contains this workflow, use `gh workflow run release.yml --ref v0.0.2`.
 
+## Landing page
+
+Run `npx vite website` for local development. Build with
+`npx vite build website --base /meshpeek/` and preview with
+`npx vite preview website --base /meshpeek/`.
+
+Choose GitHub Actions in Settings → Pages. The Pages workflow publishes
+`website/dist` on relevant pushes to main or a manual run. After publishing
+a release, update the version and installer links in `website/index.html`.
+
 ## Layout
 
 - `src/lib/3d/` — binary model-response decoder, scene, controls, metrics, and legacy JavaScript adapters
