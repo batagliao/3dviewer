@@ -1,8 +1,30 @@
-# MeshPeek (Tauri + Svelte + Three.js)
+# MeshPeek
 
-Folder-based preview app for STL / OBJ / 3MF.
+**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. MeshPeek runs locally on Windows and Linux.
 
-## Run
+[Visit the website](https://batagliao.github.io/meshpeek/) · [Download MeshPeek](https://github.com/batagliao/meshpeek/releases/latest) · [Watch the 12-second demo](https://batagliao.github.io/meshpeek/#demo)
+
+![MeshPeek showing a gear selected from a folder of 3D models](website/browse.png)
+
+## Find the right part
+
+Press `/` to filter by filename. Keep the same camera angle as you switch between revisions, or drag to inspect a part from any angle. For multi-plate 3MF projects, step through the plates to see which parts go together.
+
+| Filter a folder by filename | Check dimensions and triangle count |
+| --- | --- |
+| ![Seven vase designs matching the filter](website/filter.png) | ![Dimensions and mesh details for the selected vase](website/details.png) |
+
+## Try a different face on the print bed
+
+Choose **Select face** on the toolbar, then click a flat face to rest it on the bed. Orbit the camera to check the result, try another face, or restore the original orientation.
+
+[![MeshPeek highlighting a triangle on the side of a bracket](website/face-selection.png)](https://batagliao.github.io/meshpeek/#placement)
+
+[Watch face selection and try the interactive bracket](https://batagliao.github.io/meshpeek/#placement)
+
+## Run from source
+
+MeshPeek uses Tauri, Svelte, and Three.js.
 
 ```sh
 npm install
