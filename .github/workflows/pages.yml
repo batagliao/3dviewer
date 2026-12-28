@@ -27,7 +27,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node --test website/downloads.test.mjs
       - run: npx vite build website --base /meshpeek/
+      - name: Add downloads from the latest published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/releases/latest" | node website/downloads.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website/dist
