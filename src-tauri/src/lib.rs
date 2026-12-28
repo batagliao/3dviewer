@@ -1,7 +1,7 @@
 pub mod commands;
-pub mod model;
 #[cfg(feature = "ipc-benchmark")]
 mod ipc_benchmark;
+pub mod model;
 use commands::fs::{get_file_info, list_directory, read_model_bytes};
 use commands::model::{
     begin_model_load, cancel_model_prefetch, close_model_session, load_model_plate, ModelSessions,
@@ -36,15 +36,52 @@ pub fn apply_linux_webview_workarounds() {
     }
 }
 
+#[tauri::command]
+async fn check_update(
+    app: tauri::AppHandle,
+    install: Option<String>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    if install.as_deref() == Some(update.version.as_str()) {
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    Ok(Some(update.version))
+}
+
+#[tauri::command]
+fn supports_update(app: tauri::AppHandle) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::Manager;
+        app.env().appimage.is_some()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        true
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(ModelSessions::default())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             commands::fs::startup_model,
+            check_update,
+            supports_update,
             list_directory,
             read_model_bytes,
             begin_model_load,
@@ -68,7 +105,11 @@ mod wayland_tests {
         assert!(is_native_wayland("wayland", Some("wayland-1"), None));
         assert!(is_native_wayland("", Some("wayland-1"), None));
         assert!(!is_native_wayland("x11", None, None));
-        assert!(!is_native_wayland("wayland", Some("wayland-1"), Some("x11")));
+        assert!(!is_native_wayland(
+            "wayland",
+            Some("wayland-1"),
+            Some("x11")
+        ));
         assert!(!is_native_wayland("", None, None));
     }
 }
