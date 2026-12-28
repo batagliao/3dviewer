@@ -25,7 +25,7 @@ it("toggles axes independently of the grid during the session", async () => {
     activeMesh.set({ positions: new Float32Array(9), triangleCount: 1, vertexCount: 3,
       hasUvs: false, sourceFormat: "stl", bboxMin: [0,0,0], bboxMax: [1,1,1] });
     flushSync();
-    const button = target.querySelector<HTMLButtonElement>('[aria-label="Eixos"]')!;
+    const button = target.querySelector<HTMLButtonElement>('[aria-label="Axes"]')!;
     button.click();
     flushSync();
     expect(get(showAxes)).toBe(!axes);
@@ -51,7 +51,7 @@ it("cancels face selection before Escape clears the tree filter", async () => {
     activeMesh.set({ positions: new Float32Array(9), triangleCount: 1, vertexCount: 3,
       hasUvs: false, sourceFormat: "stl", bboxMin: [0,0,0], bboxMax: [1,1,1] });
     flushSync();
-    const button = target.querySelector<HTMLButtonElement>('button[aria-label="Selecionar face"]')!;
+    const button = target.querySelector<HTMLButtonElement>('button[aria-label="Select face"]')!;
     button.focus();
     button.click();
     flushSync();
@@ -66,7 +66,7 @@ it("cancels face selection before Escape clears the tree filter", async () => {
     expect(get(filter)).toBe("part");
     escape();
     expect(get(filter)).toBe("");
-    const details = target.querySelector<HTMLButtonElement>('button[aria-label="Detalhes"]')!;
+    const details = target.querySelector<HTMLButtonElement>('button[aria-label="Details"]')!;
     expect(details.title).toBe("");
     vi.useFakeTimers();
     vi.spyOn(details, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
@@ -74,7 +74,7 @@ it("cancels face selection before Escape clears the tree filter", async () => {
     details.dispatchEvent(new Event("pointerenter"));
     vi.advanceTimersByTime(300);
     expect(document.querySelectorAll(".button-tip")).toHaveLength(1);
-    expect(document.querySelector(".button-tip")?.textContent).toBe("Detalhes (I)");
+    expect(document.querySelector(".button-tip")?.textContent).toBe("Details (I)");
   } finally {
     vi.useRealTimers();
     tips.destroy();
@@ -112,7 +112,7 @@ it("records only successful explicit opens and keeps the current folder", async 
     openExplicitFile("/missing.stl");
     await vi.waitFor(() => expect(get(status).state).toBe("error"));
     expect(get(recentFiles)).toHaveLength(1);
-    target.querySelector<HTMLButtonElement>('[aria-label="Arquivos recentes"]')!.click();
+    target.querySelector<HTMLButtonElement>('[aria-label="Recent files"]')!.click();
     flushSync();
     target.querySelector<HTMLButtonElement>('.recent .path')!.click();
     await vi.waitFor(() => expect(get(status).state).toBe("error"));

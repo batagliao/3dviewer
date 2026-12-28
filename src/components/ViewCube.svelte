@@ -1,17 +1,20 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import { Matrix4, type PerspectiveCamera, Vector3 } from "three";
 
   export let orient: (direction?: Vector3) => void;
   export let rotate: (axis: number, sign: number) => void;
-  const faces: [string, string, number, number, number][] = [
-    ["Frente", "Y(0deg)", 0,0,1], ["Dir.", "Y(90deg)", 1,0,0],
-    ["Trás", "Y(180deg)", 0,0,-1], ["Esq.", "Y(-90deg)", -1,0,0],
-    ["Topo", "X(90deg)", 0,1,0], ["Base", "X(-90deg)", 0,-1,0]
+  let faces: [string, string, number, number, number][];
+  $: faces = [
+    [$t.front, "Y(0deg)", 0,0,1], [$t.right, "Y(90deg)", 1,0,0],
+    [$t.back, "Y(180deg)", 0,0,-1], [$t.left, "Y(-90deg)", -1,0,0],
+    [$t.top, "X(90deg)", 0,1,0], [$t.bottom, "X(-90deg)", 0,-1,0]
   ];
-  const turns: [string, string, number, number][] = [
-    ["north","Orbitar para cima",0,-1], ["south","Orbitar para baixo",0,1],
-    ["west","Orbitar para a esquerda",1,-1], ["east","Orbitar para a direita",1,1],
-    ["ccw","Girar vista 90° à esquerda",2,-1], ["cw","Girar vista 90° à direita",2,1]
+  let turns: [string, string, number, number][];
+  $: turns = [
+    ["north",$t.up,0,-1], ["south",$t.down,0,1],
+    ["west",$t.orbitLeft,1,-1], ["east",$t.orbitRight,1,1],
+    ["ccw",$t.turnLeft,2,-1], ["cw",$t.turnRight,2,1]
   ];
   let cube: HTMLDivElement;
   const matrix = new Matrix4();
@@ -31,13 +34,13 @@
   }
 </script>
 
-<div class="orientation" role="group" aria-label="Orientação da câmera">
-  <button class="home" data-tip="Vista inicial (Home)" aria-label="Vista inicial" on:click={() => orient()}>
+<div class="orientation" role="group" aria-label={$t.camera}>
+  <button class="home" data-tip={$t.homeTip} aria-label={$t.home} on:click={() => orient()}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11L12 2 22 11M5 9V21H10V14H14V21H19V9"/></svg>
   </button>
   <div class="cube" bind:this={cube}>
     {#each faces as [name,rotation,x,y,z]}
-      <button data-tip={"Vista · " + name} style:transform={"rotate" + rotation + " translateZ(32px)"} on:click={() => orient(new Vector3(x,-z,y))}>{name}</button>
+      <button data-tip={$t.view + " · " + name} style:transform={"rotate" + rotation + " translateZ(32px)"} on:click={() => orient(new Vector3(x,-z,y))}>{name}</button>
     {/each}
   </div>
   {#each turns as [position, label, axis, sign]}

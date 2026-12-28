@@ -44,11 +44,14 @@ export function meshStats(data: MeshData) {
   };
 }
 
-export function formatBytes(n: number): string {
+export function formatBytes(n: number, locale = "en-US"): string {
+  const format = (value: number, digits: number) => value.toLocaleString(locale, {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  });
   if (n < 1024) return `${n} B`;
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+  if (n < 1024 ** 2) return `${format(n / 1024, 1)} KB`;
+  if (n < 1024 ** 3) return `${format(n / 1024 ** 2, 1)} MB`;
+  return `${format(n / 1024 ** 3, 2)} GB`;
 }
 
 /** Fit camera so the whole model is visible. */

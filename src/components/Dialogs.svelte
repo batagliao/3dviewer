@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, language } from "../lib/i18n";
   import { modal, startup, theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement } from "../lib/stores/app";
   import { steps } from "../lib/ui/preferences";
 
@@ -8,11 +9,11 @@
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import FolderIcon from "./FolderIcon.svelte";
 
-  let pickerError = "";
+  let pickerError = false;
   let version = "";
   let supported = false;
   let automatic = true;
-  let activity = "";
+  let activity: "" | "checking" | "installing" = "";
 
   onMount(() => {
     if (!isTauri()) return;
@@ -26,43 +27,43 @@
 
   async function checkUpdate(manual: boolean) {
     if (activity) return;
-    activity = "Verificando…";
+    activity = "checking";
     let installing = false;
     try {
       const next = await invoke<string | null>("check_update", { install: null });
       if (!next) {
-        if (manual) await message("Você já usa a versão mais recente.");
+        if (manual) await message($t.latest);
         return;
       }
-      installing = await ask(`MeshPeek ${next} disponível. Instalar e reiniciar o aplicativo?`, {
-        title: "Atualização disponível", okLabel: "Atualizar agora", cancelLabel: "Mais tarde"
+      installing = await ask($t.updatePrompt.replace("{version}", next), {
+        title: $t.update, okLabel: $t.now, cancelLabel: $t.later
       });
       if (installing) {
-        activity = "Instalando…";
+        activity = "installing";
         await invoke("check_update", { install: next });
-        await message("A versão disponível mudou. Verifique novamente.");
+        await message($t.retry);
       }
     } catch (error) {
       console.error(error);
       if (manual || installing) await message(installing
-        ? "Não foi possível instalar a atualização. Tente novamente mais tarde."
-        : "Não foi possível verificar atualizações. Tente novamente mais tarde.");
+        ? $t.installError
+        : $t.checkError);
     } finally {
       activity = "";
     }
   }
   async function chooseFolder() {
-    pickerError = "";
+    pickerError = false;
     try {
-      const folder = await open({ directory: true, title: "Escolher pasta inicial" });
+      const folder = await open({ directory: true, title: $t.chooseFolder });
       if (typeof folder === "string") $startup = { mode: "fixed", folder };
     } catch {
-      pickerError = "Não foi possível abrir o seletor de pastas.";
+      pickerError = true;
     }
   }
 
   function changeMode(select: HTMLSelectElement) {
-    pickerError = "";
+    pickerError = false;
     if (select.value === "fixed" && !$startup.folder) {
       select.value = $startup.mode;
       void chooseFolder();
@@ -72,67 +73,74 @@
   }
 
   let dialog: HTMLDialogElement;
-  const shortcuts = [
-    ["Navegar na árvore", "↑ ↓ / W S"], ["Fechar ou abrir pasta", "← → / A D"],
-    ["Trocar de placa", "Page Up / Page Down"], ["Filtrar modelos", "/"],
-    ["Enquadrar", "F"], ["Vista inicial", "Home"], ["Grade", "G"],
-    ["Detalhes", "I"], ["Girar", "Arrastar"], ["Mover", "Arrastar com botão direito"],
-    ["Zoom", "Roda"], ["Cancelar seleção ou cálculo", "Esc"], ["Fechar ou limpar filtro", "Esc"], ["Mostrar atalhos", "?"]
+  $: shortcuts = [
+    [$t.tree, "↑ ↓ / W S"], [$t.expand, "← → / A D"],
+    [$t.switchPlate, "Page Up / Page Down"], [$t.filter, "/"],
+    [$t.fit, "F"], [$t.home, "Home"], [$t.grid, "G"],
+    [$t.details, "I"], [$t.rotate, $t.drag], [$t.pan, $t.rightDrag],
+    ["Zoom", $t.wheel], [$t.cancel, "Esc"], [$t.clearFilter, "Esc"], [$t.showHelp, "?"]
   ];
   $: if (dialog && $modal && !dialog.open) dialog.showModal();
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="dialog-title" on:close={() => modal.set(null)}>
-  <button class="close" aria-label="Fechar" on:click={() => dialog.close()}>×</button>
-  <h2 id="dialog-title">{$modal === "settings" ? "Preferências" : "Atalhos"}</h2>
+  <button class="close" aria-label={$t.close} on:click={() => dialog.close()}>×</button>
+  <h2 id="dialog-title">{$modal === "settings" ? $t.settings : $t.help}</h2>
   {#if $modal === "settings"}
-    <label>Tema
-      <select bind:value={$theme}>
-        <option value="dark">Escuro</option><option value="light">Claro</option>
-        <option value="system">Sistema</option>
+    <label>{$t.language}
+      <select bind:value={$language}>
+        <option value="en-US">English (US)</option>
+        <option value="pt-BR">Português (Brasil)</option>
+        <option value="system">{$t.systemLanguage}</option>
       </select>
     </label>
-    <label>Passo de rotação
+    <label>{$t.theme}
+      <select bind:value={$theme}>
+        <option value="dark">{$t.dark}</option><option value="light">{$t.light}</option>
+        <option value="system">{$t.system}</option>
+      </select>
+    </label>
+    <label>{$t.step}
       <select bind:value={$rotationStep}>
         {#each steps as step}<option value={step}>{step}°</option>{/each}
       </select>
     </label>
-    <label>Mostrar grade<input type="checkbox" bind:checked={$defaultGrid} /></label>
-    <label>Mostrar eixos<input type="checkbox" bind:checked={$defaultAxes} /></label>
-    <label>Manter ângulo ao trocar de modelo<input type="checkbox" bind:checked={$keepAngle} /></label>
-    <h3>Inicialização</h3>
-    <label>Ao iniciar o aplicativo
+    <label>{$t.showGrid}<input type="checkbox" bind:checked={$defaultGrid} /></label>
+    <label>{$t.showAxes}<input type="checkbox" bind:checked={$defaultAxes} /></label>
+    <label>{$t.keep}<input type="checkbox" bind:checked={$keepAngle} /></label>
+    <h3>{$t.startup}</h3>
+    <label>{$t.onStart}
       <select value={$startup.mode} on:change={event => changeMode(event.currentTarget)}>
-        <option value="last">Última pasta utilizada</option>
-        <option value="fixed">Pasta fixa</option>
-        <option value="none">Nenhuma pasta</option>
+        <option value="last">{$t.last}</option>
+        <option value="fixed">{$t.fixed}</option>
+        <option value="none">{$t.none}</option>
       </select>
     </label>
     {#if $startup.mode === "fixed"}
       <button class="folder-picker" title={$startup.folder} on:click={chooseFolder}>
-        <FolderIcon size={17} /><span>{$startup.folder}</span> Alterar
+        <FolderIcon size={17} /><span>{$startup.folder}</span> {$t.change}
       </button>
     {/if}
-    {#if pickerError}<p role="alert">{pickerError}</p>{/if}
-    <h3>Orientação e posicionamento</h3>
-    <label>Orientar automaticamente ao abrir<input type="checkbox" bind:checked={$placement.automatic} /></label>
+    {#if pickerError}<p role="alert">{$t.pickerError}</p>{/if}
+    <h3>{$t.placement}</h3>
+    <label>{$t.autoOpen}<input type="checkbox" bind:checked={$placement.automatic} /></label>
     <div class="formats">
       {#each ["stl", "obj", "3mf"] as ext}
         <label>{ext.toUpperCase()}<input type="checkbox" disabled={!$placement.automatic}
           bind:checked={$placement[ext as "stl" | "obj" | "3mf"]} /></label>
       {/each}
     </div>
-    <label>Apoiar modelo no plano<input type="checkbox" bind:checked={$placement.bed} /></label>
+    <label>{$t.bed}<input type="checkbox" bind:checked={$placement.bed} /></label>
     {#if version}
       <h3>MeshPeek {version}</h3>
       {#if supported}
-        <label>Verificar atualizações ao iniciar
+        <label>{$t.autoUpdate}
           <input type="checkbox" bind:checked={automatic}
             on:change={(event) => localStorage.setItem("automaticUpdates", String(event.currentTarget.checked))} />
         </label>
-        <button disabled={!!activity} on:click={() => checkUpdate(true)}>{activity || "Verificar atualizações"}</button>
+        <button disabled={!!activity} on:click={() => checkUpdate(true)}>{activity ? $t[activity] : $t.check}</button>
       {:else}
-        <p>Para atualizar, instale o pacote mais recente da sua distribuição.</p>
+        <p>{$t.packageUpdate}</p>
       {/if}
     {/if}
   {:else}
