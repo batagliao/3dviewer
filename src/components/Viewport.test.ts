@@ -3,16 +3,42 @@ import { get } from "svelte/store";
 import { toolbarTips } from "../lib/ui/toolbarTips";
 import { Mesh, PerspectiveCamera } from "three";
 import { expect, it, vi } from "vitest";
-import { activeMesh, filter } from "../lib/stores/app";
+import { activeMesh, filter, showAxes, showGrid } from "../lib/stores/app";
 import LeftTree from "./LeftTree.svelte";
 import Viewport from "./Viewport.svelte";
 
 vi.mock("../lib/3d/scene", () => ({
   createScene: () => ({
-    camera: new PerspectiveCamera(), mesh: new Mesh(), setModel() {},
+    camera: new PerspectiveCamera(), mesh: new Mesh(), renderer: { render() {} },
+    setModel(geometry: Mesh["geometry"] | null) { if (geometry) this.mesh.geometry = geometry; },
     setRenderMode() {}, setHelpers() {}, setTheme() {}, dispose() {}
   })
 }));
+
+it("toggles axes independently of the grid during the session", async () => {
+  const target = document.createElement("div");
+  const viewport = mount(Viewport, { target });
+  const axes = get(showAxes);
+  const grid = get(showGrid);
+  try {
+    flushSync();
+    activeMesh.set({ positions: new Float32Array(9), triangleCount: 1, vertexCount: 3,
+      hasUvs: false, sourceFormat: "stl", bboxMin: [0,0,0], bboxMax: [1,1,1] });
+    flushSync();
+    const button = target.querySelector<HTMLButtonElement>('[aria-label="Eixos"]')!;
+    button.click();
+    flushSync();
+    expect(get(showAxes)).toBe(!axes);
+    expect(get(showGrid)).toBe(grid);
+    expect(button.getAttribute("aria-pressed")).toBe(String(!axes));
+    showAxes.set(axes);
+    flushSync();
+    expect(button.getAttribute("aria-pressed")).toBe(String(axes));
+  } finally {
+    showAxes.set(axes);
+    await unmount(viewport);
+  }
+});
 
 it("cancels face selection before Escape clears the tree filter", async () => {
   const target = document.body.appendChild(document.createElement("div"));
@@ -56,5 +82,53 @@ it("cancels face selection before Escape clears the tree filter", async () => {
     await unmount(tree);
     target.remove();
     filter.set("");
+  }
+});
+
+it("records only successful explicit opens and keeps the current folder", async () => {
+  const { openExplicitFile, selectedPath, rootPath, status, placement } = await import("../lib/stores/app");
+  const { recentFiles, recentFolders } = await import("../lib/fs/recentFolders");
+  const loader = await import("../lib/3d/nativeLoader");
+  const previous = get(placement);
+  placement.set({ ...previous, automatic: false });
+  const load = vi.spyOn(loader, "beginNativeModel").mockResolvedValue({
+    fileSize: 84, plates: [],
+    mesh: { positions: new Float32Array([0,0,0, 1,0,0, 0,1,0]), triangleCount: 1, vertexCount: 3,
+      hasUvs: false, sourceFormat: "stl", bboxMin: [0,0,0], bboxMax: [1,1,0] }
+  });
+  const close = vi.spyOn(loader, "closeNativeModel").mockResolvedValue(undefined);
+  const target = document.body.appendChild(document.createElement("div"));
+  const tree = mount(LeftTree, { target });
+  const viewport = mount(Viewport, { target });
+  try {
+    flushSync();
+    rootPath.set("/current");
+    selectedPath.set("/current/a.stl");
+    await vi.waitFor(() => expect(get(status).state, get(status).message).toBe("ready"));
+    expect(get(recentFiles)).toEqual([]);
+    openExplicitFile("/current/a.stl");
+    await vi.waitFor(() => expect(get(recentFiles)).toHaveLength(1));
+    load.mockRejectedValue(new Error("Missing"));
+    openExplicitFile("/missing.stl");
+    await vi.waitFor(() => expect(get(status).state).toBe("error"));
+    expect(get(recentFiles)).toHaveLength(1);
+    target.querySelector<HTMLButtonElement>('[aria-label="Arquivos recentes"]')!.click();
+    flushSync();
+    target.querySelector<HTMLButtonElement>('.recent .path')!.click();
+    await vi.waitFor(() => expect(get(status).state).toBe("error"));
+    expect(get(selectedPath)).toBe("/current/a.stl");
+    expect(get(recentFiles)[0].path).toBe("/current/a.stl");
+    expect(get(rootPath)).toBe("/current");
+    expect(get(recentFolders)).toEqual([]);
+  } finally {
+    selectedPath.set(null);
+    rootPath.set("");
+    recentFiles.clear();
+    await unmount(viewport);
+    await unmount(tree);
+    target.remove();
+    placement.set(previous);
+    load.mockRestore();
+    close.mockRestore();
   }
 });

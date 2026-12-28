@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { recentFiles } from "../lib/fs/recentFolders";
   import { onMount } from "svelte";
   import { Vector3, type BufferGeometry } from "three";
   import ViewCube from "./ViewCube.svelte";
@@ -16,7 +17,7 @@
   import { fitCameraToObject } from "../lib/3d/metrics";
   import { createLatestRequest } from "../lib/3d/latestRequest";
   import {
-    selectedPath, meshData, fileSize, renderMode, plateIndex, placement,
+    modelSelection, selectedPath, meshData, fileSize, renderMode, plateIndex, placement,
     showGrid, showAxes, darkMode, status, activeMesh, memory, keepAngle, rotationStep, detailsOpen
   } from "../lib/stores/app";
   import { get } from "svelte/store";
@@ -316,7 +317,7 @@
     plateIndex.set(0);
   }
 
-  async function openFile(path: string) {
+  async function openFile(path: string, explicit: boolean) {
     const isCurrent = loadRequest.start();
     const sessionId = crypto.randomUUID();
     activeSession = sessionId;
@@ -342,6 +343,7 @@
         meshData.set(mesh);
         status.set({ state: "ready", message: "Modelo carregado" });
       }
+      if (explicit && isCurrent()) recentFiles.visit(path);
     } catch (error) {
       if (!isCurrent()) {
         void closeNativeModel(sessionId).catch(() => {});
@@ -364,9 +366,9 @@
     document.addEventListener("visibilitychange", schedulePrefetch);
     const unsubs = [
       plateIndex.subscribe(showPlate),
-      selectedPath.subscribe((path) => {
+      modelSelection.subscribe(({ path, explicit }) => {
         clearModel(!!path);
-        if (path) void openFile(path);
+        if (path) void openFile(path, explicit);
         else {
           overlay = { kind: "message", text: noModel };
           status.set({ state: "empty", message: "Nenhum arquivo aberto" });
@@ -495,6 +497,9 @@
       <button aria-label="Grade" data-tip="Mostrar ou ocultar grade (G)" class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
       </button>
+      <button aria-label="Eixos" data-tip="Mostrar ou ocultar eixos" class:active={$showAxes} aria-pressed={$showAxes} on:click={() => showAxes.set(!$showAxes)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V2 M9 5L12 2L15 5 M12 13L3 19 M4 15L3 19L7 20 M12 13L21 19 M20 15L21 19L17 20"/></svg>
+      </button>
       <i></i>
       <button disabled={loading} aria-busy={!!cancelAnalysis} aria-label={cancelAnalysis ? "Cancelar cálculo" : "Orientar automaticamente"}
         data-tip="Orientar pela maior área de apoio" on:click={() => cancelAnalysis ? stopPlacement() : positionModel()}>
@@ -525,7 +530,7 @@
 <style>
   canvas.picking { cursor:crosshair }
   .top button > * { pointer-events:none }
-  .dock button { width:clamp(26px, calc(11cqw - 6px), 36px); height:36px; padding:0 }
+  .dock button { width:clamp(26px, calc(10cqw - 6px), 36px); height:36px; padding:0 }
   .dock button[aria-busy="true"]::before {
     content:""; position:absolute; bottom:1px; width:16px; height:2px; background:var(--accent);
     opacity:0; animation:busy .7s .35s infinite alternate;

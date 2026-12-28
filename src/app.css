@@ -41,9 +41,12 @@ aside > p { margin:8px; overflow-wrap:anywhere }
   .refresh[aria-busy="true"] svg { animation:refresh-spin 1s linear infinite }
 }
 @keyframes refresh-spin { to { transform:rotate(360deg) } }
+@container (max-width:298px) {
+  header button[aria-label="Abrir arquivo"] span { display:none }
+}
 @container (max-width:254px) {
   header button span { display:none }
-  header button { width:32px }
+  header button { width:min(32px, 15cqw) }
 }
 .explorer { padding:13px 9px; overflow:auto; flex:1 }
 footer .settings { position:relative; flex:none; color:var(--dim); width:30px; height:30px; padding:0 }

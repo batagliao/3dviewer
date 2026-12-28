@@ -21,7 +21,19 @@ fn is_supported(name: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn list_directory(path: String) -> Result<Vec<FileNode>, String> {
+pub fn startup_model() -> Option<String> {
+    let path = std::env::args_os().nth(1)?.into_string().ok()?;
+    (!path.starts_with('-') && is_supported(&path)).then_some(path)
+}
+
+#[tauri::command]
+pub async fn list_directory(path: String) -> Result<Vec<FileNode>, String> {
+    tauri::async_runtime::spawn_blocking(move || read_directory(path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+fn read_directory(path: String) -> Result<Vec<FileNode>, String> {
     let entries = fs::read_dir(&path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for e in entries.flatten() {

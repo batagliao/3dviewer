@@ -1,6 +1,30 @@
 <script lang="ts">
-  import { modal, theme, rotationStep, keepAngle, showGrid, showAxes, placement } from "../lib/stores/app";
+  import { modal, startup, theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement } from "../lib/stores/app";
   import { steps } from "../lib/ui/preferences";
+
+  import { open } from "@tauri-apps/plugin-dialog";
+  import FolderIcon from "./FolderIcon.svelte";
+
+  let pickerError = "";
+  async function chooseFolder() {
+    pickerError = "";
+    try {
+      const folder = await open({ directory: true, title: "Escolher pasta inicial" });
+      if (typeof folder === "string") $startup = { mode: "fixed", folder };
+    } catch {
+      pickerError = "Não foi possível abrir o seletor de pastas.";
+    }
+  }
+
+  function changeMode(select: HTMLSelectElement) {
+    pickerError = "";
+    if (select.value === "fixed" && !$startup.folder) {
+      select.value = $startup.mode;
+      void chooseFolder();
+    } else {
+      $startup.mode = select.value as typeof $startup.mode;
+    }
+  }
 
   let dialog: HTMLDialogElement;
   const shortcuts = [
@@ -28,9 +52,23 @@
         {#each steps as step}<option value={step}>{step}°</option>{/each}
       </select>
     </label>
-    <label>Mostrar grade<input type="checkbox" bind:checked={$showGrid} /></label>
-    <label>Mostrar eixos<input type="checkbox" bind:checked={$showAxes} /></label>
+    <label>Mostrar grade<input type="checkbox" bind:checked={$defaultGrid} /></label>
+    <label>Mostrar eixos<input type="checkbox" bind:checked={$defaultAxes} /></label>
     <label>Manter ângulo ao trocar de modelo<input type="checkbox" bind:checked={$keepAngle} /></label>
+    <h3>Inicialização</h3>
+    <label>Ao iniciar o aplicativo
+      <select value={$startup.mode} on:change={event => changeMode(event.currentTarget)}>
+        <option value="last">Última pasta utilizada</option>
+        <option value="fixed">Pasta fixa</option>
+        <option value="none">Nenhuma pasta</option>
+      </select>
+    </label>
+    {#if $startup.mode === "fixed"}
+      <button class="folder-picker" title={$startup.folder} on:click={chooseFolder}>
+        <FolderIcon size={17} /><span>{$startup.folder}</span> Alterar
+      </button>
+    {/if}
+    {#if pickerError}<p role="alert">{pickerError}</p>{/if}
     <h3>Orientação e posicionamento</h3>
     <label>Orientar automaticamente ao abrir<input type="checkbox" bind:checked={$placement.automatic} /></label>
     <div class="formats">
@@ -46,6 +84,8 @@
 </dialog>
 
 <style>
+  .folder-picker { display:flex; align-items:center; gap:8px; width:100%; background:var(--surface); padding:8px }
+  .folder-picker span { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .formats { display:flex; justify-content:space-between }
   .formats label { border:0 }
 </style>
