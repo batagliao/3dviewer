@@ -4,14 +4,19 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      macos_tag:
+        description: Rebuild universal macOS on Intel from main for an existing tag
+        type: string
+        required: false
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.macos_tag || github.ref_name }}
 
 jobs:
   bundle:
     name: Bundle ${{ matrix.platform }}
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && !inputs.macos_tag
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
@@ -30,8 +35,10 @@ jobs:
             runner: ubuntu-22.04
             args: --bundles deb,appimage
 
-    steps:
+    steps: &bundle-steps
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.macos_tag && format('refs/tags/{0}', inputs.macos_tag) || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -57,8 +64,20 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: MeshPeek ${{ github.ref_name }}
+          tagName: ${{ inputs.macos_tag || github.ref_name }}
+          releaseName: MeshPeek ${{ inputs.macos_tag || github.ref_name }}
           releaseDraft: true
-          includeUpdaterJson: true
+          uploadUpdaterJson: true
           args: ${{ matrix.args }}
+
+  macos-retry:
+    if: github.ref == 'refs/heads/main' && startsWith(inputs.macos_tag, 'v')
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        include:
+          - rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
+    steps: *bundle-steps
