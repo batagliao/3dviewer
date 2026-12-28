@@ -23,11 +23,11 @@ it("refreshes loaded directories and collapses without closing the displayed mod
   const bar = mount(Toolbar, { target, props: { resetFocus } });
   try {
     flushSync();
-    target.querySelector<HTMLButtonElement>('[aria-label="Atualizar lista"]')!.click();
+    target.querySelector<HTMLButtonElement>('[aria-label="Refresh list"]')!.click();
     await vi.waitFor(() => expect(get(fileTree)[0].children).toEqual([extra, file]));
     expect(get(fileTree)[0].expanded).toBe(true);
     expect(get(filter)).toBe("part");
-    target.querySelector<HTMLButtonElement>('[aria-label="Recolher pastas"]')!.click();
+    target.querySelector<HTMLButtonElement>('[aria-label="Collapse folders"]')!.click();
     expect(get(fileTree)[0].expanded).toBe(false);
     expect(get(fileTree)[0].children).toEqual([extra, file]);
     expect(get(selectedPath)).toBe(file.path);
@@ -50,7 +50,7 @@ it("keeps unavailable folders and lets the user retry", async () => {
   const target = document.createElement("div");
   const bar = mount(Toolbar, { target, props: { resetFocus: vi.fn() } });
   function chooseRecent() {
-    target.querySelector<HTMLButtonElement>('[aria-label="Pastas recentes"]')!.click();
+    target.querySelector<HTMLButtonElement>('[aria-label="Recent folders"]')!.click();
     flushSync();
     target.querySelector<HTMLButtonElement>('[title="/models"]')!.click();
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import { recentFiles } from "../lib/fs/recentFolders";
   import { onMount } from "svelte";
   import { Vector3, type BufferGeometry } from "three";
@@ -22,13 +23,12 @@
   } from "../lib/stores/app";
   import { get } from "svelte/store";
 
-  const noModel = "Escolha um modelo na árvore ou abra um arquivo STL, OBJ ou 3MF.";
   let cube: ViewCube;
   let canvas: HTMLCanvasElement;
   let handle: ReturnType<typeof createScene> | null = null;
   let controls: ReturnType<typeof createControls> | null = null;
   let raf = 0;
-  let overlay: { kind: "message" | "loading"; text: string } | null = { kind: "message", text: noModel };
+  let overlay: { kind: "message" | "loading"; text: (m: typeof $t) => string } | null = { kind: "message", text: m => m.noModel };
   $: loading = overlay?.kind === "loading";
   let picker: ReturnType<typeof facePicker> | undefined;
   let cancelAnalysis: (() => void) | undefined;
@@ -76,7 +76,7 @@
       fit();
     }, () => {
       stopPlacement();
-      status.set({ state: "error", message: "Não foi possível orientar o modelo." });
+      status.set({ state: "error", message: $t.orientError });
     });
   }
 
@@ -183,7 +183,7 @@
     });
     status.set({
       state: "ready",
-      message: `Placa ${index + 1}/${current.plates.length} (${current.plates[index].name}) — ${triangleCount} triângulos`,
+      message: `${$t.plate} ${index + 1}/${current.plates.length} (${current.plates[index].name}) — ${triangleCount} ${$t.triangleUnit}`,
     });
   }
 
@@ -206,8 +206,8 @@
       schedulePrefetch();
       return;
     }
-    overlay = { kind: "loading", text: `Carregando placa ${selected} de ${current.plates.length}…` };
-    status.set({ state: "loading", message: `Carregando placa ${selected}/${current.plates.length}…` });
+    overlay = { kind: "loading", text: m => `${m.loadingPlate} ${selected} ${m.of} ${current.plates.length}…` };
+    status.set({ state: "loading", message: `${$t.loadingPlate} ${selected}/${current.plates.length}…` });
     if (!pending) await requestPlate(current, index);
   }
 
@@ -249,7 +249,7 @@
         const message = error instanceof Error ? error.message : String(error);
         // Keep the selector and stats in sync with the last successful plate.
         plateIndex.set(displayed + 1);
-        overlay = { kind: "message", text: `Falha ao carregar a placa ${index + 1}:\n${message}\nEsc para fechar` };
+        overlay = { kind: "message", text: m => `${m.plateError} ${index + 1}:\n${message}\n${m.dismiss}` };
         status.set({ state: "error", message });
       }
     } finally {
@@ -321,8 +321,8 @@
     const isCurrent = loadRequest.start();
     const sessionId = crypto.randomUUID();
     activeSession = sessionId;
-    status.set({ state: "loading", message: `Carregando ${path}…` });
-    overlay = { kind: "loading", text: "Carregando modelo…" };
+    status.set({ state: "loading", message: `${$t.loading} ${path}…` });
+    overlay = { kind: "loading", text: m => m.loadingModel };
     try {
       const result = await beginNativeModel(path, sessionId);
       if (!isCurrent()) {
@@ -341,7 +341,7 @@
         activeSession = null;
         showGeometry(0, geometry);
         meshData.set(mesh);
-        status.set({ state: "ready", message: "Modelo carregado" });
+        status.set({ state: "ready", message: $t.loaded });
       }
       if (explicit && isCurrent()) recentFiles.visit(path);
     } catch (error) {
@@ -352,7 +352,7 @@
       clearModel();
       const message = error instanceof Error ? error.message : String(error);
       status.set({ state: "error", message });
-      overlay = { kind: "message", text: `Falha ao abrir:\n${path}\n${message}` };
+      overlay = { kind: "message", text: m => `${m.openError}:\n${path}\n${message}` };
     }
   }
 
@@ -370,8 +370,8 @@
         clearModel(!!path);
         if (path) void openFile(path, explicit);
         else {
-          overlay = { kind: "message", text: noModel };
-          status.set({ state: "empty", message: "Nenhum arquivo aberto" });
+          overlay = { kind: "message", text: m => m.noModel };
+          status.set({ state: "empty", message: $t.noFile });
         }
       }),
       renderMode.subscribe((mode) => scene.setRenderMode(mode)),
@@ -452,19 +452,19 @@
   <div class="top">
     <strong class="filename" title={$selectedPath ?? ""}>{$selectedPath ? basename($selectedPath) : ""}</strong>
     {#if $activeMesh}
-      <button title="" data-tip="Detalhes (I)" aria-label="Detalhes" aria-expanded={$detailsOpen} on:click={() => detailsOpen.set(!$detailsOpen)}>
+      <button title="" data-tip={$t.detailsTip} aria-label={$t.details} aria-expanded={$detailsOpen} on:click={() => detailsOpen.set(!$detailsOpen)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11V17 M12 7V7.5"/></svg>
-        <span>Detalhes</span>
+        <span>{$t.details}</span>
       </button>
     {/if}
   </div>
   {#if plates}
-    <nav class="plates" aria-label="Placas de impressão">
-      <button aria-label="Placa anterior" data-tip="Placa anterior (Page Up)" disabled={loading} on:click={prevPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 9 12 15 18"/></svg></button>
+    <nav class="plates" aria-label={$t.plates}>
+      <button aria-label={$t.previous} data-tip={$t.previousTip} disabled={loading} on:click={prevPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6 9 12 15 18"/></svg></button>
       <div class="choice" title={plates[shownIndex - 1].name}>
-        <b aria-live="polite">Placa {shownIndex} de {plates.length} ▾</b>
+        <b aria-live="polite">{$t.plate} {shownIndex} {$t.of} {plates.length} ▾</b>
         <span class="filename">{plates[shownIndex - 1].name}</span>
-        <select aria-label="Escolher placa" disabled={loading} value={shownIndex}
+        <select aria-label={$t.choosePlate} disabled={loading} value={shownIndex}
           on:change={e => {
             const next = Number(e.currentTarget.value);
             if (project) project.direction = next < shownIndex ? -1 : 1;
@@ -476,40 +476,40 @@
           {/each}
         </select>
       </div>
-      <button aria-label="Próxima placa" data-tip="Próxima placa (Page Down)" disabled={loading} on:click={nextPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 15 12 9 18"/></svg></button>
+      <button aria-label={$t.next} data-tip={$t.nextTip} disabled={loading} on:click={nextPlate}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 15 12 9 18"/></svg></button>
     </nav>
   {/if}
   {#if $activeMesh}
     <ViewCube bind:this={cube} {orient} {rotate}/>
-    <nav class="dock" aria-label="Câmera, exibição e orientação do modelo">
-      <button aria-label="Enquadrar" data-tip="Enquadrar modelo (F)" on:click={fit}>
+    <nav class="dock" aria-label={$t.dock}>
+      <button aria-label={$t.fit} data-tip={$t.fitTip} on:click={fit}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15 M8 8H16V16H8Z"/></svg>
       </button>
-      <button data-tip="Afastar" aria-label="Afastar" on:click={() => zoom(1.25)}>−</button>
-      <button data-tip="Aproximar" aria-label="Aproximar" on:click={() => zoom(.8)}>+</button>
+      <button data-tip={$t.zoomOut} aria-label={$t.zoomOut} on:click={() => zoom(1.25)}>−</button>
+      <button data-tip={$t.zoomIn} aria-label={$t.zoomIn} on:click={() => zoom(.8)}>+</button>
       <i></i>
-      <button aria-label="Sólido" data-tip="Exibir modelo sólido" class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
+      <button aria-label={$t.solid} data-tip={$t.solidTip} class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1 22 6.5 12 12 2 6.5Z M2 8.5 11 13.5V23L2 18Z M13 13.5 22 8.5V18L13 23Z"/></svg>
       </button>
-      <button aria-label="Malha" data-tip="Exibir malha de triângulos" class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
+      <button aria-label={$t.wire} data-tip={$t.wireTip} class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5Z M2 7.5 12 13 22 7.5 M12 13V22 M2 17L12 2 22 17"/></svg>
       </button>
-      <button aria-label="Grade" data-tip="Mostrar ou ocultar grade (G)" class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
+      <button aria-label={$t.grid} data-tip={$t.gridTip} class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
       </button>
-      <button aria-label="Eixos" data-tip="Mostrar ou ocultar eixos" class:active={$showAxes} aria-pressed={$showAxes} on:click={() => showAxes.set(!$showAxes)}>
+      <button aria-label={$t.axes} data-tip={$t.axesTip} class:active={$showAxes} aria-pressed={$showAxes} on:click={() => showAxes.set(!$showAxes)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V2 M9 5L12 2L15 5 M12 13L3 19 M4 15L3 19L7 20 M12 13L21 19 M20 15L21 19L17 20"/></svg>
       </button>
       <i></i>
-      <button disabled={loading} aria-busy={!!cancelAnalysis} aria-label={cancelAnalysis ? "Cancelar cálculo" : "Orientar automaticamente"}
-        data-tip="Orientar pela maior área de apoio" on:click={() => cancelAnalysis ? stopPlacement() : positionModel()}>
+      <button disabled={loading} aria-busy={!!cancelAnalysis} aria-label={cancelAnalysis ? $t.stop : $t.auto}
+        data-tip={$t.autoTip} on:click={() => cancelAnalysis ? stopPlacement() : positionModel()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21H21 M4 13L12 5L17 10L9 18Z M18 2V8 M15 5H21 M20 13V17 M18 15H22"/></svg>
       </button>
       <button disabled={loading} class:active={!!picker} aria-pressed={!!picker} on:click={togglePicker}
-        aria-label="Selecionar face" data-tip={picker ? "Cancelar seleção (Esc)" : "Selecionar face para apoiar no plano"}>
+        aria-label={$t.selectFace} data-tip={picker ? $t.cancelFace : $t.faceTip}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7L12 2L21 7V17L12 22L3 17Z M3 7L12 12L21 7 M12 12V22"/><path fill="currentColor" d="M3 7L12 12V22L3 17Z"/></svg>
       </button>
-      <button disabled={loading} on:click={restore} aria-label="Restaurar orientação original" data-tip="Restaurar orientação original">
+      <button disabled={loading} on:click={restore} aria-label={$t.restore} data-tip={$t.restore}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4V10H9 M3 10A9 9 0 1 1 5 18"/></svg>
       </button>
     </nav>
@@ -520,7 +520,7 @@
       <div class="loading-card">
         {#if loading}<span class="loading-spinner" aria-hidden="true"></span>
         {:else if !$selectedPath}<FileIcon size={40} />{/if}
-        <span>{overlay.text}</span>
+        <span>{overlay.text($t)}</span>
       </div>
     </div>
   {/if}

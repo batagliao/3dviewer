@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import { open } from "@tauri-apps/plugin-dialog";
   import { openExplicitFile, selectedPath, fileTree, filter, rootPath, status } from "../lib/stores/app";
   import { folderWarning } from "../lib/fs/lastFolder";
@@ -12,13 +13,13 @@
 
   export let resetFocus: () => void;
   let refreshing = false;
-  let refreshError = "";
+  let refreshError: ((m: typeof $t) => string) | null = null;
 
   let folderTrigger: HTMLButtonElement;
   let fileTrigger: HTMLButtonElement;
   let files = false;
   $: history = files ? recentFiles : recentFolders;
-  $: label = files ? "Arquivos recentes" : "Pastas recentes";
+  $: label = files ? $t.recentFiles : $t.recentFolders;
   $: trigger = files ? fileTrigger : folderTrigger;
 
   function toggleHistory(showFiles: boolean) {
@@ -30,7 +31,7 @@
     if (expanded) trigger.focus();
     expanded = false;
     request++;
-    refreshError = "";
+    refreshError = null;
     openExplicitFile(path);
   }
   let menu: HTMLDivElement | undefined;
@@ -54,7 +55,7 @@
     const id = ++request;
     if (expanded) trigger.focus();
     expanded = false;
-    refreshError = "";
+    refreshError = null;
     try {
       const nodes = await listDirectory(path);
       if (id !== request) return;
@@ -65,14 +66,14 @@
       selectedPath.set(null);
       recentFolders.visit(path);
     } catch {
-      if (id === request) refreshError = "Não foi possível abrir a pasta " + basename(path) + ".";
+      if (id === request) refreshError = m => m.folderError + " " + basename(path) + ".";
     }
   }
 
   async function choose(folder: boolean) {
     try {
       const path = await open(folder ? { directory: true } :
-        { filters: [{ name: "Modelos 3D", extensions: ["stl", "obj", "3mf"] }] });
+        { filters: [{ name: $t.models3d, extensions: ["stl", "obj", "3mf"] }] });
       if (typeof path !== "string") return;
       if (folder) {
         await openFolder(path);
@@ -87,7 +88,7 @@
   async function refresh() {
     if (!$rootPath || refreshing) return;
     refreshing = true;
-    refreshError = "";
+    refreshError = null;
     const root = $rootPath;
     const listings = new Map<string, FileNode[]>();
     // Only revisit directories already loaded by the user, including filtered ones.
@@ -111,7 +112,7 @@
       await read(root, $fileTree);
       if ($rootPath === root) fileTree.update(tree => merge(root, tree));
     } catch (error) {
-      if ($rootPath === root) refreshError = "Falha ao atualizar: " + String(error);
+      if ($rootPath === root) refreshError = m => m.refreshError + ": " + String(error);
     } finally {
       refreshing = false;
     }
@@ -126,26 +127,26 @@
 
 <svelte:window on:pointerdown={dismiss} on:focusin={dismiss} on:keydown={escape} />
 
-<header aria-label="Explorador de modelos">
-  <button aria-label="Abrir pasta" on:click={() => choose(true)}>
-    <FolderIcon size={16} /><span>Abrir pasta</span>
+<header aria-label={$t.explorer}>
+  <button aria-label={$t.openFolder} on:click={() => choose(true)}>
+    <FolderIcon size={16} /><span>{$t.openFolder}</span>
   </button>
-  <button class="recent-toggle" bind:this={folderTrigger} aria-label="Pastas recentes"
+  <button class="recent-toggle" bind:this={folderTrigger} aria-label={$t.recentFolders}
     aria-expanded={expanded && !files} on:click={() => toggleHistory(false)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
-  <button aria-label="Abrir arquivo" on:click={() => choose(false)}>
-    <FileIcon size={16} /><span>Abrir arquivo</span>
+  <button aria-label={$t.openFile} on:click={() => choose(false)}>
+    <FileIcon size={16} /><span>{$t.openFile}</span>
   </button>
-  <button class="recent-toggle" bind:this={fileTrigger} aria-label="Arquivos recentes"
+  <button class="recent-toggle" bind:this={fileTrigger} aria-label={$t.recentFiles}
     aria-expanded={expanded && files} on:click={() => toggleHistory(true)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
-  <button class="refresh" aria-label="Atualizar lista" disabled={!$rootPath || refreshing}
+  <button class="refresh" aria-label={$t.refresh} disabled={!$rootPath || refreshing}
     aria-busy={refreshing} on:click={refresh}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 -2 8 M20 4v6h-6"/></svg>
   </button>
-  <button aria-label="Recolher pastas" disabled={!$fileTree.length} on:click={collapse}>
+  <button aria-label={$t.collapse} disabled={!$fileTree.length} on:click={collapse}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h12v12 M4 7h12v13H4Z M7 13.5h6"/></svg>
   </button>
 </header>
@@ -158,24 +159,24 @@
           {#if files}<FileIcon size={16} />{:else}<FolderIcon size={16} />{/if}
           <span>{basename(item.path)}<small>{item.path}</small></span>
         </button>
-        <button aria-label={(item.pinned ? "Desafixar " : "Fixar ") + item.path}
+        <button aria-label={(item.pinned ? $t.unpin : $t.pin) + " " + item.path}
           aria-pressed={item.pinned} on:click={() => history.toggle(item.path)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9L7.5 14 3 9.6l6.2-.9Z"/></svg>
         </button>
-        <button aria-label={"Remover " + item.path} on:click={() => history.remove(item.path)}>
+        <button aria-label={$t.remove + " " + item.path} on:click={() => history.remove(item.path)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
         </button>
       </div>
     {:else}
-      <p>{files ? "Nenhum arquivo recente." : "Nenhuma pasta recente."}</p>
+      <p>{files ? $t.noFiles : $t.noFolders}</p>
     {/each}
     {#if $history.length}
-      <button class="clear" on:click={history.clear}>Limpar histórico</button>
+      <button class="clear" on:click={history.clear}>{$t.clear}</button>
     {/if}
   </div>
 {/if}
-{#if $folderWarning}<p role="status">{$folderWarning}</p>{/if}
-{#if refreshError}<p role="alert">{refreshError}</p>{/if}
+{#if $folderWarning}<p role="status">{$t[$folderWarning]}</p>{/if}
+{#if refreshError}<p role="alert">{refreshError($t)}</p>{/if}
 
 <style>
   header .recent-toggle { width:20px; padding:0; margin-left:-2px; color:var(--dim) }

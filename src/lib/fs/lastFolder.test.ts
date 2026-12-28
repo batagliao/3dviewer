@@ -76,7 +76,7 @@ it("warns without falling back when the fixed folder is missing", async () => {
   startup.set({ mode: "fixed", folder: "/missing" });
   vi.mocked(listDirectory).mockRejectedValue(new Error());
   stop = setupLastFolder();
-  await vi.waitFor(() => expect(get(folderWarning)).toContain("pasta fixa"));
+  await vi.waitFor(() => expect(get(folderWarning)).toBe("fixedError"));
   expect(get(rootPath)).toBe("");
   expect(listDirectory).toHaveBeenCalledTimes(1);
 });

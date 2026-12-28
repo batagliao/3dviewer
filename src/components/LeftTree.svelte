@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import Toolbar from "./Toolbar.svelte";
   import FileIcon from "./FileIcon.svelte";
   import FolderIcon from "./FolderIcon.svelte";
@@ -82,15 +83,15 @@
   <div class="explorer">
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
-      <input type="search" bind:this={search} bind:value={$filter} placeholder="Filtrar modelos"
-        aria-label="Filtrar modelos nas pastas carregadas" title="Busca nas pastas já carregadas"
+      <input type="search" bind:this={search} bind:value={$filter} placeholder={$t.filter}
+        aria-label={$t.filterLabel} title={$t.filterTip}
         on:keydown={e => {
           if (e.key === "Escape") { filter.set(""); search.blur(); e.preventDefault(); }
           else if (e.key === "Enter") { search.blur(); select(rows.find(n => !n.isDir)?.path ?? null); }
         }} />
       <kbd>/</kbd>
     </label>
-    <h3 title={$rootPath}>{basename($rootPath) || "Modelos"}</h3>
+    <h3 title={$rootPath}>{basename($rootPath) || $t.models}</h3>
     {#snippet branch(nodes: FileNode[], depth: number)}
       {#each nodes as n (n.path)}
         <div class="tree-row" class:selected={$selectedPath === n.path} class:cursor={folderFocus === n.path}
@@ -115,11 +116,11 @@
         {/if}
       {/each}
     {/snippet}
-    <div role="tree" aria-label="Arquivos">
+    <div role="tree" aria-label={$t.files}>
       {@render branch(filtered, 0)}
     </div>
     {#if !rows.length}
-      <p>{$filter ? "Nenhum resultado nas pastas carregadas." : $rootPath ? "Pasta vazia ou sem modelos compatíveis." : "Abra uma pasta para navegar pelos modelos."}</p>
+      <p>{$filter ? $t.noResults : $rootPath ? $t.empty : $t.browse}</p>
     {/if}
   </div>
 </aside>

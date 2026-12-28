@@ -5,7 +5,7 @@ import { recentFolders } from "./recentFolders";
 import { sortNodes } from "./tree";
 
 const key = "meshpeek.lastFolder";
-export const folderWarning = writable("");
+export const folderWarning = writable<"" | "fixedError" | "lastError">("");
 
 export function setupLastFolder() {
   let pending = true;
@@ -34,9 +34,7 @@ export function setupLastFolder() {
       rootPath.set(path);
       recentFolders.visit(path);
     } catch {
-      if (pending) folderWarning.set(mode === "fixed"
-        ? "Não foi possível abrir a pasta fixa."
-        : "Não foi possível abrir a última pasta.");
+      if (pending) folderWarning.set(mode === "fixed" ? "fixedError" : "lastError");
     }
   }
 

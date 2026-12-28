@@ -1,31 +1,32 @@
 <script lang="ts">
+  import { t, locale } from "../lib/i18n";
   import { activeMesh, meshData, memory, detailsOpen, fileSize } from "../lib/stores/app";
   import { formatBytes, meshStats } from "../lib/3d/metrics";
 
-  const mib = (bytes: number) => (bytes / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-  const coords = (values: number[]) => values.map(v => +v.toFixed(2)).join(" × ");
+  $: mib = (bytes: number) => (bytes / 1048576).toLocaleString($locale, { maximumFractionDigits: 2 });
+  $: coords = (values: number[]) => values.map(v => v.toLocaleString($locale, { maximumFractionDigits: 2 })).join(" × ");
 </script>
 
 {#if $activeMesh}
   <article>
-    <button class="close" aria-label="Fechar detalhes" on:click={() => detailsOpen.set(false)}>×</button>
-    <h2>Detalhes</h2>
-    <p>{$activeMesh.sourceFormat.toUpperCase()} · {formatBytes($fileSize)}</p>
+    <button class="close" aria-label={$t.closeDetails} on:click={() => detailsOpen.set(false)}>×</button>
+    <h2>{$t.details}</h2>
+    <p>{$activeMesh.sourceFormat.toUpperCase()} · {formatBytes($fileSize, $locale)}</p>
     <dl>
-      <dt>Dimensões XYZ</dt><dd>{coords(meshStats($activeMesh).dimensions)}</dd>
-      <dt>Triângulos</dt><dd>{$activeMesh.triangleCount.toLocaleString("pt-BR")}</dd>
-      <dt>Vértices</dt><dd>{$activeMesh.vertexCount.toLocaleString("pt-BR")}</dd>
-      <dt>Geometria visível</dt><dd>{formatBytes($memory.geometry)}</dd>
+      <dt>{$t.dimensions}</dt><dd>{coords(meshStats($activeMesh).dimensions)}</dd>
+      <dt>{$t.triangles}</dt><dd>{$activeMesh.triangleCount.toLocaleString($locale)}</dd>
+      <dt>{$t.vertices}</dt><dd>{$activeMesh.vertexCount.toLocaleString($locale)}</dd>
+      <dt>{$t.geometry}</dt><dd>{formatBytes($memory.geometry, $locale)}</dd>
       {#if $meshData?.plates}
-        <dt>Cache de placas (inclui a atual)</dt>
+        <dt>{$t.cache}</dt>
         <dd>{mib($memory.cache)} / {mib($memory.budget)} MiB</dd>
-        <dt>Triângulos nas placas visitadas</dt><dd>{$meshData.triangleCount.toLocaleString("pt-BR")}</dd>
+        <dt>{$t.visited}</dt><dd>{$meshData.triangleCount.toLocaleString($locale)}</dd>
       {/if}
     </dl>
-    <p>Estimativa dos buffers da malha em RAM. Exclui GPU e dados auxiliares.</p>
+    <p>{$t.estimate}</p>
     <details>
-      <summary>Dados técnicos</summary>
-      <p>Mín. {coords($activeMesh.bboxMin)}<br/>Máx. {coords($activeMesh.bboxMax)}<br/>UVs: {$activeMesh.hasUvs ? "sim" : "não"}</p>
+      <summary>{$t.technical}</summary>
+      <p>{$t.min} {coords($activeMesh.bboxMin)}<br/>{$t.max} {coords($activeMesh.bboxMax)}<br/>UVs: {$activeMesh.hasUvs ? $t.yes : $t.no}</p>
     </details>
   </article>
 {/if}

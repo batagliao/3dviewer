@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/i18n";
   import { onDestroy } from "svelte";
   import { panelWidths } from "../lib/stores/app";
   import { clampPanelWidth, resizePanel, type PanelSide } from "../lib/ui/resize";
@@ -58,7 +59,7 @@
   bind:this={el}
   role="separator"
   aria-orientation="vertical"
-  aria-label="Resize {side} panel"
+  aria-label={side === "left" ? $t.resizeLeft : $t.resizeRight}
   tabindex="0"
   on:pointerdown={onPointerDown}
   on:pointermove={onPointerMove}
