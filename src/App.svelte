@@ -12,6 +12,12 @@
   let mainEl: HTMLDivElement;
   onMount(setupPreferences);
 
+  function contextMenu(event: MouseEvent) {
+    // Keep the editing menu for text fields such as the model filter.
+    if (event.target instanceof Element && event.target.matches(":read-write")) return;
+    event.preventDefault();
+  }
+
   function keydown(e: KeyboardEvent) {
     if (canUseShortcut(e) && e.key === "?") {
       e.preventDefault();
@@ -20,7 +26,7 @@
   }
 </script>
 
-<svelte:window on:keydown={keydown} />
+<svelte:window on:keydown={keydown} on:contextmenu={contextMenu} />
 <div class="app" use:toolbarTips>
   <div class="main" style:--width={$panelWidths.left + 'px'} bind:this={mainEl}>
     <LeftTree />

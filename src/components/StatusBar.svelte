@@ -1,6 +1,12 @@
 <script lang="ts">
   import { activeMesh, modal, status } from "../lib/stores/app";
   import { meshStats } from "../lib/3d/metrics";
+
+  function openSettings(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    // Only restore focus to the trigger after keyboard activation.
+    if (event.detail > 0) event.currentTarget.blur();
+    modal.set("settings");
+  }
 </script>
 
 <footer>
@@ -17,7 +23,7 @@
       · {$activeMesh.triangleCount.toLocaleString("pt-BR")} triângulos
     </span>
   {/if}
-  <button class="settings" aria-label="Preferências" on:click={() => modal.set("settings")}>
+  <button class="settings" aria-label="Preferências" on:click={openSettings}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/>
       <circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>

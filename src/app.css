@@ -14,7 +14,8 @@
 }
 * { box-sizing:border-box }
 html,body,#app,.app { height:100%; margin:0 }
-body { background:var(--bg); color:var(--fg); font:14px "Segoe UI",system-ui,sans-serif }
+body { background:var(--bg); color:var(--fg); font:14px "Segoe UI",system-ui,sans-serif; -webkit-user-select:none; user-select:none }
+input:not([type="checkbox"]),textarea { -webkit-user-select:text; user-select:text }
 .app { display:grid; grid-template-rows:minmax(0,1fr) 40px; overflow:hidden }
 .main { display:grid; min-height:0; grid-template-columns:min(var(--width),calc(100% - 426px)) 6px 1fr }
 button,input,select { font:inherit; color:inherit; border:none; background:none; border-radius:6px }
