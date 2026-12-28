@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "MeshPeek",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "identifier": "com.meshpeek.app",
   "build": {
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,14 @@
     "windows": [{ "title": "MeshPeek", "width": 1200, "height": 800, "minWidth": 800, "minHeight": 600 }],
     "security": { "csp": null }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/batagliao/meshpeek/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2Qjk2N0RCQjBFRUJFNDAKUldSQXZ1NncyMmU1bG45TVhNSG5wTGFDNFhDTUZsaXM4Y2V5bVByQkxrVXFPM09VZzVFbzVJSmgK"
+    }
+  },
   "bundle": {
+    "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
     "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"]

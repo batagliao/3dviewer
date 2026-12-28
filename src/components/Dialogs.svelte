@@ -2,10 +2,55 @@
   import { modal, startup, theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement } from "../lib/stores/app";
   import { steps } from "../lib/ui/preferences";
 
-  import { open } from "@tauri-apps/plugin-dialog";
+  import { open, ask, message } from "@tauri-apps/plugin-dialog";
+  import { onMount } from "svelte";
+  import { getVersion } from "@tauri-apps/api/app";
+  import { invoke, isTauri } from "@tauri-apps/api/core";
   import FolderIcon from "./FolderIcon.svelte";
 
   let pickerError = "";
+  let version = "";
+  let supported = false;
+  let automatic = true;
+  let activity = "";
+
+  onMount(() => {
+    if (!isTauri()) return;
+    automatic = localStorage.getItem("automaticUpdates") !== "false";
+    void Promise.all([getVersion(), invoke<boolean>("supports_update")]).then(([current, available]) => {
+      version = current;
+      supported = available;
+      if (supported && automatic && import.meta.env.PROD) void checkUpdate(false);
+    }).catch(console.error);
+  });
+
+  async function checkUpdate(manual: boolean) {
+    if (activity) return;
+    activity = "Verificando…";
+    let installing = false;
+    try {
+      const next = await invoke<string | null>("check_update", { install: null });
+      if (!next) {
+        if (manual) await message("Você já usa a versão mais recente.");
+        return;
+      }
+      installing = await ask(`MeshPeek ${next} disponível. Instalar e reiniciar o aplicativo?`, {
+        title: "Atualização disponível", okLabel: "Atualizar agora", cancelLabel: "Mais tarde"
+      });
+      if (installing) {
+        activity = "Instalando…";
+        await invoke("check_update", { install: next });
+        await message("A versão disponível mudou. Verifique novamente.");
+      }
+    } catch (error) {
+      console.error(error);
+      if (manual || installing) await message(installing
+        ? "Não foi possível instalar a atualização. Tente novamente mais tarde."
+        : "Não foi possível verificar atualizações. Tente novamente mais tarde.");
+    } finally {
+      activity = "";
+    }
+  }
   async function chooseFolder() {
     pickerError = "";
     try {
@@ -78,6 +123,18 @@
       {/each}
     </div>
     <label>Apoiar modelo no plano<input type="checkbox" bind:checked={$placement.bed} /></label>
+    {#if version}
+      <h3>MeshPeek {version}</h3>
+      {#if supported}
+        <label>Verificar atualizações ao iniciar
+          <input type="checkbox" bind:checked={automatic}
+            on:change={(event) => localStorage.setItem("automaticUpdates", String(event.currentTarget.checked))} />
+        </label>
+        <button disabled={!!activity} on:click={() => checkUpdate(true)}>{activity || "Verificar atualizações"}</button>
+      {:else}
+        <p>Para atualizar, instale o pacote mais recente da sua distribuição.</p>
+      {/if}
+    {/if}
   {:else}
     {#each shortcuts as [label, key]}<section>{label}<kbd>{key}</kbd></section>{/each}
   {/if}
