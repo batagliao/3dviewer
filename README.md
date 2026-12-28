@@ -1,8 +1,12 @@
 # MeshPeek
 
-**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. MeshPeek runs locally on Windows and Linux.
+**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. MeshPeek runs locally on Windows, macOS, and Linux.
+
+MeshPeek opens in English (US) by default. In **Preferences → Language**, choose **Português (Brasil)** or **Follow System**. Changes take effect immediately and are saved for next time.
 
 [Visit the website](https://batagliao.github.io/meshpeek/) · [Download MeshPeek](https://github.com/batagliao/meshpeek/releases/latest) · [Watch the 12-second demo](https://batagliao.github.io/meshpeek/#demo)
+
+**macOS** — The DMG contains a universal app for Apple silicon and Intel Macs. The app has an ad hoc signature and has not been notarized by Apple.
 
 ![MeshPeek showing a gear selected from a folder of 3D models](website/browse.png)
 
@@ -78,8 +82,12 @@ Run `npx vite website` for local development. Build with
 `npx vite preview website --base /meshpeek/`.
 
 Choose GitHub Actions in Settings → Pages. The Pages workflow publishes
-`website/dist` on relevant pushes to main or a manual run. After publishing
-a release, update the version and installer links in `website/index.html`.
+`website/dist` on relevant pushes to main, manual runs and release changes.
+The build reads GitHub's latest published release and lists only available
+installers. To preview those links locally after building, run
+`gh api repos/batagliao/meshpeek/releases/latest | node website/downloads.mjs`
+before starting the preview. Without this step the page links to GitHub's
+latest release.
 
 ## Layout
 
