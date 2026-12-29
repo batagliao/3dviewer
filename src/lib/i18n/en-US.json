@@ -29,7 +29,7 @@
   "installing": "Installing…",
   "latest": "You already have the latest version.",
   "update": "Update available",
-  "updatePrompt": "MeshPeek {version} is available. Install and restart the app?",
+  "updatePrompt": "LightQube {version} is available. Install and restart the app?",
   "now": "Update now",
   "later": "Later",
   "retry": "The available version changed. Check again.",

@@ -28,7 +28,7 @@ afterEach(() => {
 
 it("migrates the disabled checkbox and persists the fixed path", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  localStorage.setItem("meshpeek.settings.v1", JSON.stringify({ reopenFolder: false }));
+  localStorage.setItem("lightqube.settings.v1", JSON.stringify({ reopenFolder: false }));
   stop = setupPreferences();
   expect(get(startup).mode).toBe("none");
   const fixed = { mode: "fixed", folder: "/models" } as const;
@@ -52,7 +52,7 @@ it("remembers the last opened folder across launches", async () => {
 });
 
 it("skips the saved folder when disabled", () => {
-  localStorage.setItem("meshpeek.lastFolder", "/models");
+  localStorage.setItem("lightqube.lastFolder", "/models");
   startup.set({ mode: "none", folder: "/fixed" });
   stop = setupLastFolder();
   expect(listDirectory).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ it("opens the fixed folder only on the next launch", async () => {
 });
 
 it("warns without falling back when the fixed folder is missing", async () => {
-  localStorage.setItem("meshpeek.lastFolder", "/last");
+  localStorage.setItem("lightqube.lastFolder", "/last");
   startup.set({ mode: "fixed", folder: "/missing" });
   vi.mocked(listDirectory).mockRejectedValue(new Error());
   stop = setupLastFolder();
@@ -82,7 +82,7 @@ it("warns without falling back when the fixed folder is missing", async () => {
 });
 
 it("warns on failure until another folder opens", async () => {
-  localStorage.setItem("meshpeek.lastFolder", "/missing");
+  localStorage.setItem("lightqube.lastFolder", "/missing");
   vi.mocked(listDirectory).mockRejectedValue(new Error());
   stop = setupLastFolder();
   await vi.waitFor(() => expect(get(folderWarning)).toBeTruthy());
@@ -92,7 +92,7 @@ it("warns on failure until another folder opens", async () => {
 });
 
 it("keeps a manual choice made while restoring", async () => {
-  localStorage.setItem("meshpeek.lastFolder", "/slow");
+  localStorage.setItem("lightqube.lastFolder", "/slow");
   vi.mocked(listDirectory).mockResolvedValue([]);
   stop = setupLastFolder();
   rootPath.set("/new");

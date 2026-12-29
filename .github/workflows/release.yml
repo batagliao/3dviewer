@@ -83,7 +83,7 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         with:
           tagName: ${{ inputs.macos_tag || github.ref_name }}
-          releaseName: MeshPeek ${{ inputs.macos_tag || github.ref_name }}
+          releaseName: LightQube ${{ inputs.macos_tag || github.ref_name }}
           releaseDraft: true
           uploadUpdaterJson: true
           args: ${{ matrix.args }}

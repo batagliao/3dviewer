@@ -3,7 +3,7 @@ import { derived, writable } from "svelte/store";
 import { showGrid, showAxes, darkMode, startup, theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement } from "../stores/app";
 
 export const recursiveSearch = writable(false);
-const key = "meshpeek.settings.v1";
+const key = "lightqube.settings.v1";
 export const steps = [15, 30, 45, 90];
 
 export function setupPreferences() {

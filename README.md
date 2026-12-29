@@ -1,14 +1,14 @@
-# MeshPeek
+# LightQube
 
-**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. MeshPeek runs locally on Windows, macOS, and Linux.
+**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. LightQube runs locally on Windows, macOS, and Linux.
 
-MeshPeek opens in English (US) by default. In **Preferences → Language**, choose **Português (Brasil)** or **Follow System**. Changes take effect immediately and are saved for next time.
+LightQube opens in English (US) by default. In **Preferences → Language**, choose **Português (Brasil)** or **Follow System**. Changes take effect immediately and are saved for next time.
 
-[Visit the website](https://batagliao.github.io/meshpeek/) · [Download MeshPeek](https://github.com/batagliao/meshpeek/releases/latest) · [Watch the 12-second demo](https://batagliao.github.io/meshpeek/#demo)
+[Visit the website](https://batagliao.github.io/lightqube/) · [Download LightQube](https://github.com/batagliao/lightqube/releases/latest) · [Watch the 12-second demo](https://batagliao.github.io/lightqube/#demo)
 
 **macOS** — The DMG contains a universal app for Apple silicon and Intel Macs. The app has an ad hoc signature and has not been notarized by Apple.
 
-![MeshPeek showing a gear selected from a folder of 3D models](website/browse.png)
+![LightQube showing a gear selected from a folder of 3D models](website/browse.png)
 
 ## Find the right part
 
@@ -22,13 +22,13 @@ Press `/` to filter by filename. Keep the same camera angle as you switch betwee
 
 Choose **Select face** on the toolbar, then click a flat face to rest it on the bed. Orbit the camera to check the result, try another face, or restore the original orientation.
 
-[![MeshPeek highlighting a triangle on the side of a bracket](website/face-selection.png)](https://batagliao.github.io/meshpeek/#placement)
+[![LightQube highlighting a triangle on the side of a bracket](website/face-selection.png)](https://batagliao.github.io/lightqube/#placement)
 
-[Watch face selection and try the interactive bracket](https://batagliao.github.io/meshpeek/#placement)
+[Watch face selection and try the interactive bracket](https://batagliao.github.io/lightqube/#placement)
 
 ## Run from source
 
-MeshPeek uses Tauri, Svelte, and Three.js.
+LightQube uses Tauri, Svelte, and Three.js.
 
 ```sh
 npm install
@@ -81,14 +81,14 @@ contains this workflow, use `gh workflow run release.yml --ref v0.3.0`.
 ## Landing page
 
 Run `npx vite website` for local development. Build with
-`npx vite build website --base /meshpeek/` and preview with
-`npx vite preview website --base /meshpeek/`.
+`npx vite build website --base /lightqube/` and preview with
+`npx vite preview website --base /lightqube/`.
 
 Choose GitHub Actions in Settings → Pages. The Pages workflow publishes
 `website/dist` on relevant pushes to main, manual runs and release changes.
 The build reads GitHub's latest published release and lists only available
 installers. To preview those links locally after building, run
-`gh api repos/batagliao/meshpeek/releases/latest | node website/downloads.mjs`
+`gh api repos/batagliao/lightqube/releases/latest | node website/downloads.mjs`
 before starting the preview. Without this step the page links to GitHub's
 latest release.
 

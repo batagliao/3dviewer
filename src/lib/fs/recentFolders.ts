@@ -16,7 +16,7 @@ function limited(entries: Entry[]) {
   return entries.filter(item => item.pinned || slots-- > 0).slice(0, limit);
 }
 
-export function createHistory(key = "meshpeek.recentFolders") {
+export function createHistory(key = "lightqube.recentFolders") {
   let initial: Entry[] = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -58,4 +58,4 @@ export function createHistory(key = "meshpeek.recentFolders") {
 }
 
 export const recentFolders = createHistory();
-export const recentFiles = createHistory("meshpeek.recentFiles");
+export const recentFiles = createHistory("lightqube.recentFiles");
