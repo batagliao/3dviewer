@@ -78,15 +78,35 @@ export function toggleExpanded(tree: FileNode[], dirPath: string): FileNode[] {
   });
 }
 
-/** Filter the loaded subtree without mutating expansion state or doing disk I/O. */
-export function searchTree(tree: FileNode[], text: string): FileNode[] {
-  const query = text.trim().toLowerCase();
-  if (!query) return tree;
-  return tree.flatMap((node): FileNode[] => {
-    if (!node.isDir) return node.name.toLowerCase().includes(query) ? [node] : [];
-    const children = searchTree(node.children ?? [], query);
-    return children.length ? [{ ...node, expanded: true, children }] : [];
-  });
+function normalize(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+export function searchTree(tree: FileNode[], text: string, selected: string[] = [], root = ""): FileNode[] {
+  if (!text.trim() && !selected.length) return tree;
+  const formats = new Set<string>();
+  const words: string[] = [];
+  for (const term of normalize(text).split(/\s+/).filter(Boolean)) {
+    const ext = term.replace(/^\./, "");
+    if (SUPPORTED_EXTS.has(ext)) formats.add(ext);
+    else words.push(term);
+  }
+
+  function visit(nodes: FileNode[], remaining: string[]): FileNode[] {
+    return nodes.flatMap((node): FileNode[] => {
+      const name = normalize(node.name);
+      if (node.isDir) {
+        const missing = remaining.filter(word => !name.includes(word));
+        const children = visit(node.children ?? [], missing);
+        return children.length ? [{ ...node, expanded: true, children }] : [];
+      }
+      const ext = name.slice(name.lastIndexOf(".") + 1);
+      if (selected.length && !selected.includes(ext)) return [];
+      if (formats.size && !formats.has(ext)) return [];
+      return remaining.every(word => name.includes(word)) ? [node] : [];
+    });
+  }
+  return visit(tree, words.filter(word => !normalize(root).includes(word)));
 }
 
 export function collapseFolders(tree: FileNode[]): FileNode[] {

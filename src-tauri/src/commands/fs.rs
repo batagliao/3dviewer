@@ -27,19 +27,23 @@ pub fn startup_model() -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn list_directory(path: String) -> Result<Vec<FileNode>, String> {
-    tauri::async_runtime::spawn_blocking(move || read_directory(path))
+pub async fn list_directory(path: String, scanning: Option<bool>) -> Result<Vec<FileNode>, String> {
+    tauri::async_runtime::spawn_blocking(move || read_directory(path, scanning.unwrap_or(false)))
         .await
         .map_err(|error| error.to_string())?
 }
 
-fn read_directory(path: String) -> Result<Vec<FileNode>, String> {
+fn read_directory(path: String, scanning: bool) -> Result<Vec<FileNode>, String> {
     let entries = fs::read_dir(&path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for e in entries.flatten() {
         let p = e.path();
         let name = e.file_name().to_string_lossy().to_string();
         if name.starts_with('.') {
+            continue;
+        }
+        // Avoid cycles through symbolic links and Windows junctions during search.
+        if scanning && !e.file_type().is_ok_and(|kind| kind.is_dir() || kind.is_file()) {
             continue;
         }
         let is_dir = p.is_dir();
