@@ -8,18 +8,24 @@ function release(...suffixes) {
   return {
     tag_name: "v1.12.3",
     assets: suffixes.map(suffix => {
-      const name = "MeshPeek_1.12.3_" + suffix;
+      const name = "LightQube_1.12.3_" + suffix;
       return { name, size: 100, state: "uploaded",
-        browser_download_url: "https://github.com/batagliao/meshpeek/releases/download/v1.12.3/" + name };
+        browser_download_url: "https://github.com/batagliao/lightqube/releases/download/v1.12.3/" + name };
     }),
   };
 }
+
+test("ignores installers for other products", () => {
+  const data = release("x64-setup.exe");
+  data.assets[0].name = "Other_1.12.3_x64-setup.exe";
+  assert.match(renderDownloads(html, data), /lightqube\/releases\/latest/);
+});
 
 test("shows only uploaded installers and skips signatures", () => {
   const data = release("x64-setup.exe", "amd64.deb", "amd64.deb.sig", "universal.dmg");
   data.assets.at(-1).state = "starter";
   const page = renderDownloads(html, data);
-  assert.match(page, /Get MeshPeek v1\.12\.3/);
+  assert.match(page, /Get LightQube v1\.12\.3/);
   assert.equal(page.match(/releases\/download\//g).length, 2);
   assert.doesNotMatch(page, /\.sig|\.dmg|notarized|AppImage/);
 });

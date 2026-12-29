@@ -147,7 +147,7 @@
         <label>{$t.bed}<input class="switch" type="checkbox" bind:checked={$placement.bed} /></label>
         {#if version}
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></svg>{$t.updates}</h3>
-          <div class="version">MeshPeek {version}</div>
+          <div class="version">LightQube {version}</div>
           {#if supported}
             <label>{$t.autoUpdate}
               <input class="switch" type="checkbox" bind:checked={automatic}

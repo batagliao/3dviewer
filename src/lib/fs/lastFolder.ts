@@ -4,7 +4,7 @@ import { listDirectory } from "./tauriFs";
 import { recentFolders } from "./recentFolders";
 import { sortNodes } from "./tree";
 
-const key = "meshpeek.lastFolder";
+const key = "lightqube.lastFolder";
 export const folderWarning = writable<"" | "fixedError" | "lastError">("");
 
 export function setupLastFolder() {
