@@ -5,15 +5,40 @@ import { Mesh, PerspectiveCamera } from "three";
 import { expect, it, vi } from "vitest";
 import { activeMesh, filter, showAxes, showGrid } from "../lib/stores/app";
 import LeftTree from "./LeftTree.svelte";
+import MaterialColor from "./MaterialColor.svelte";
+import { materialColor } from "../lib/ui/preferences";
 import Viewport from "./Viewport.svelte";
 
 vi.mock("../lib/3d/scene", () => ({
   createScene: () => ({
     camera: new PerspectiveCamera(), mesh: new Mesh(), renderer: { render() {} },
     setModel(geometry: Mesh["geometry"] | null) { if (geometry) this.mesh.geometry = geometry; },
-    setRenderMode() {}, setHelpers() {}, setTheme() {}, dispose() {}
+    setMaterialColor() {}, setRenderMode() {}, setHelpers() {}, setTheme() {}, dispose() {}
   })
 }));
+
+it("applies a swatch, custom color and reset", async () => {
+  const target = document.body.appendChild(document.createElement("div"));
+  const picker = mount(MaterialColor, { target });
+  try {
+    flushSync();
+    target.querySelector("button")!.click();
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[aria-label="#408de8"]')!.click();
+    expect(get(materialColor)).toBe("#408de8");
+    flushSync();
+    const input = target.querySelector("input")!;
+    input.value = "#123456";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(get(materialColor)).toBe("#123456");
+    target.querySelector<HTMLButtonElement>(".reset")!.click();
+    expect(get(materialColor)).toBeNull();
+  } finally {
+    materialColor.set(null);
+    await unmount(picker);
+    target.remove();
+  }
+});
 
 it("toggles axes independently of the grid during the session", async () => {
   const target = document.createElement("div");

@@ -8,6 +8,7 @@ export function preparePlateGeometry(mesh: MeshData) {
   const geometry = new THREE.BufferGeometry();
   // The native packet and its attribute views are immutable after decoding.
   geometry.setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3));
+  if (mesh.colors) geometry.setAttribute("color", new THREE.BufferAttribute(mesh.colors, 3));
   if (mesh.uvs) geometry.setAttribute("uv", new THREE.BufferAttribute(mesh.uvs, 2));
   if (mesh.normals) geometry.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
   else geometry.computeVertexNormals();
@@ -61,7 +62,7 @@ export class PlateGeometryCache {
   }
 
   prefetch(index: number, mesh: MeshData) {
-    const buffers = new Set([mesh.positions.buffer, mesh.uvs?.buffer, mesh.normals?.buffer]);
+    const buffers = new Set([mesh.positions.buffer, mesh.colors?.buffer, mesh.uvs?.buffer, mesh.normals?.buffer]);
     const bytes = [...buffers].reduce((sum, buffer) => sum + (buffer?.byteLength ?? 0), 0)
       + (mesh.normals ? 0 : mesh.positions.byteLength);
     if (bytes <= this.remainingBytes) {

@@ -11,7 +11,7 @@ function packet(overrides: Record<string, unknown> = {}) {
   };
   const encoded = new TextEncoder().encode(JSON.stringify(header));
   const start = Math.ceil((4 + encoded.length) / 4) * 4;
-  const buffer = new ArrayBuffer(start + 15 * 4);
+  const buffer = new ArrayBuffer(start + (15 + Number(overrides.colorsLength ?? 0)) * 4);
   new DataView(buffer).setUint32(0, encoded.length, true);
   new Uint8Array(buffer, 4, encoded.length).set(encoded);
   new Float32Array(buffer, start, 15).set([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]);
@@ -27,6 +27,14 @@ describe("native mesh response", () => {
     expect(result.mesh.triangleCount).toBe(1);
     expect(result.mesh.hasUvs).toBe(true);
     expect(result.plates[0].name).toBe("First");
+  });
+
+  it("keeps vertex colors aligned after UVs", () => {
+    const buffer = packet({ colorsLength: 9 });
+    const { mesh } = decodeNativeMesh(buffer);
+    expect(mesh.colors?.buffer).toBe(buffer);
+    expect(mesh.colors?.byteOffset).toBe(buffer.byteLength - 36);
+    expect(() => decodeNativeMesh(packet({ colorsLength: 3 }))).toThrow("Invalid model response");
   });
 
   it("rejects truncated and inconsistent responses", () => {

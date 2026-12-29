@@ -40,6 +40,7 @@ struct MeshHeader {
     bbox_max: [f32; 3],
     positions_length: usize,
     uvs_length: usize,
+    colors_length: usize,
     plates: Vec<PlateDescriptor>,
 }
 
@@ -56,17 +57,25 @@ fn encode_mesh(
         bbox_min: mesh.bbox_min,
         bbox_max: mesh.bbox_max,
         positions_length: mesh.positions.len(),
+        colors_length: mesh.colors.len(),
         uvs_length: mesh.uvs.as_ref().map_or(0, Vec::len),
         plates,
     };
     let json = serde_json::to_vec(&header).map_err(|e| e.to_string())?;
     let json_len = u32::try_from(json.len()).map_err(|_| "Mesh metadata too large")?;
     let offset = (4 + json.len() + 3) & !3;
-    let mut data = Vec::with_capacity(offset + (header.positions_length + header.uvs_length) * 4);
+    let mut data = Vec::with_capacity(
+        offset + (header.positions_length + header.uvs_length + header.colors_length) * 4,
+    );
     data.extend_from_slice(&json_len.to_le_bytes());
     data.extend_from_slice(&json);
     data.resize(offset, 0);
-    for value in mesh.positions.iter().chain(mesh.uvs.iter().flatten()) {
+    for value in mesh
+        .positions
+        .iter()
+        .chain(mesh.uvs.iter().flatten())
+        .chain(&mesh.colors)
+    {
         data.extend_from_slice(&value.to_le_bytes());
     }
     Ok(Response::new(data))
@@ -104,15 +113,14 @@ pub async fn begin_model_load(
                 let mesh = if ext == "stl" {
                     model::parse_stl(&bytes)?
                 } else {
-                    model::parse_obj(&bytes)?
+                    model::parse_obj(&bytes, Path::new(&path))?
                 };
                 measurement.stage("parseMs");
                 if worker_session.cancelled.load(Ordering::Relaxed) {
                     return Err("Model loading cancelled".into());
                 }
                 let triangles = mesh.positions.len() / 9;
-                let geometry_bytes =
-                    (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
+                let geometry_bytes = mesh.geometry_bytes();
                 let response = encode_mesh(mesh, &ext, size, Vec::new())?;
                 measurement.stage("encodeMs");
                 measurement.finish(&measurement_session, 0, triangles, geometry_bytes);
@@ -138,8 +146,7 @@ pub async fn begin_model_load(
                 }
                 let keep_session = plates.len() > 1;
                 let triangles = mesh.positions.len() / 9;
-                let geometry_bytes =
-                    (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
+                let geometry_bytes = mesh.geometry_bytes();
                 let response = encode_mesh(mesh, "3mf", size, plates)?;
                 measurement.stage("encodeMs");
                 if keep_session {
@@ -209,7 +216,7 @@ pub async fn load_model_plate(
             return Err("Model loading cancelled".into());
         }
         let triangles = mesh.positions.len() / 9;
-        let geometry_bytes = (mesh.positions.len() + mesh.uvs.as_ref().map_or(0, Vec::len)) * 4;
+        let geometry_bytes = mesh.geometry_bytes();
         // Also reserve space for the client-side normals and the packet header.
         if prefetch.as_ref().is_some_and(|request| {
             geometry_bytes + mesh.positions.len() * 4 + 4096 > request.budget_bytes

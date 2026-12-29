@@ -77,6 +77,7 @@ struct Object {
 
 #[derive(Debug, Default, Clone)]
 struct Geometry {
+    colors: Vec<f32>,
     positions: Vec<f32>,
     uvs: Option<Vec<f32>>,
 }
@@ -209,6 +210,8 @@ fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<Mod
     let mut current: Option<(String, Object)> = None;
     let mut vertices: Vec<[f32; 3]> = Vec::new();
     let mut positions: Vec<f32> = Vec::new();
+    let mut palettes: HashMap<u32, Vec<Option<[f32; 3]>>> = HashMap::new();
+    let mut palette = None;
     let mut texture_groups: HashMap<u32, Vec<[f32; 2]>> = HashMap::new();
     let mut texture_group: Option<(u32, Vec<[f32; 2]>)> = None;
     let mut in_build = false;
@@ -285,6 +288,27 @@ fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<Mod
                             object.triangle_properties.push(None);
                         }
                     }
+                    b"basematerials" | b"colorgroup" => {
+                        palette = attrs(&reader, &element)?
+                            .get("id")
+                            .and_then(|id| id.parse::<u32>().ok());
+                    }
+                    b"base" | b"color" => {
+                        if let Some(id) = palette {
+                            let a = attrs(&reader, &element)?;
+                            let rgb = a
+                                .get("displaycolor")
+                                .or_else(|| a.get("color"))
+                                .and_then(|s| s.strip_prefix('#')?.get(..6))
+                                .and_then(|s| u32::from_str_radix(s, 16).ok())
+                                .map(|value| {
+                                    [16, 8, 0].map(|shift| {
+                                        super::linear(((value >> shift) & 255u32) as f32 / 255.)
+                                    })
+                                });
+                            palettes.entry(id).or_default().push(rgb);
+                        }
+                    }
                     b"texture2dgroup" => {
                         let a = attrs(&reader, &element)?;
                         texture_group = a
@@ -328,11 +352,13 @@ fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<Mod
                             object.mesh = Some(Arc::new(Geometry {
                                 positions: std::mem::take(&mut positions),
                                 uvs: None,
+                                colors: Vec::new(),
                             }));
                         }
                         file.objects.insert(id, object);
                     }
                 }
+                b"basematerials" | b"colorgroup" => palette = None,
                 b"build" => in_build = false,
                 b"texture2dgroup" => {
                     if let Some((id, coords)) = texture_group.take() {
@@ -354,6 +380,21 @@ fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<Mod
             object.triangle_properties.clear();
             object.triangle_properties.shrink_to_fit();
             continue;
+        }
+        if !palettes.is_empty() {
+            let mut colors = Vec::new();
+            for (i, property) in object.triangle_properties.iter().enumerate() {
+                if let Some(property) = property {
+                    if let Some(group) = palettes.get(&property.pid) {
+                        for (corner, index) in property.indices.into_iter().enumerate() {
+                            if let Some(Some(rgb)) = group.get(index as usize) {
+                                super::append_colors(&mut colors, i * 9 + corner * 3, rgb);
+                            }
+                        }
+                    }
+                }
+            }
+            Arc::make_mut(mesh).colors = colors;
         }
         let mut uvs = Vec::with_capacity(mesh.positions.len() / 3 * 2);
         let mut complete = true;
@@ -388,7 +429,9 @@ fn parse_model<R: BufRead>(input: R, cancelled: &dyn Fn() -> bool) -> Result<Mod
         .values()
         .filter_map(|object| object.mesh.as_ref())
         .map(|mesh| {
-            (mesh.positions.capacity() + mesh.uvs.as_ref().map_or(0, Vec::capacity))
+            (mesh.colors.capacity()
+                + mesh.positions.capacity()
+                + mesh.uvs.as_ref().map_or(0, Vec::capacity))
                 * size_of::<f32>()
         })
         .sum();
@@ -717,6 +760,11 @@ impl<R: Read + Seek> Project<R> {
             if let Some(local) =
                 self.resolve(&component.id, component.path.as_deref(), seen, cancelled)?
             {
+                super::append_colors(
+                    &mut geometry.colors,
+                    geometry.positions.len(),
+                    &local.colors,
+                );
                 component
                     .transform
                     .append(&local.positions, &mut geometry.positions);
@@ -765,6 +813,7 @@ impl<R: Read + Seek> Project<R> {
             .get(index)
             .cloned()
             .ok_or("Plate index out of range")?;
+        let mut colors = Vec::new();
         let mut positions = Vec::new();
         let mut uvs = Vec::new();
         let mut all_have_uvs = true;
@@ -790,6 +839,7 @@ impl<R: Read + Seek> Project<R> {
                         .map(|b| b.transform)
                 })
                 .unwrap_or_else(Transform::identity);
+            super::append_colors(&mut colors, positions.len(), &mesh.colors);
             transform.append(&mesh.positions, &mut positions);
             if let Some(values) = &mesh.uvs {
                 uvs.extend_from_slice(values);
@@ -802,6 +852,7 @@ impl<R: Read + Seek> Project<R> {
                 self.load_file(&path, cancelled)?;
                 for object in self.files[&path].objects.values() {
                     if let Some(mesh) = &object.mesh {
+                        super::append_colors(&mut colors, positions.len(), &mesh.colors);
                         positions.extend_from_slice(&mesh.positions);
                         if let Some(values) = &mesh.uvs {
                             uvs.extend_from_slice(values);
@@ -815,7 +866,7 @@ impl<R: Read + Seek> Project<R> {
         if cancelled() {
             return Err("Model loading cancelled".into());
         }
-        Mesh::centered(positions, all_have_uvs.then_some(uvs))
+        Mesh::centered(positions, all_have_uvs.then_some(uvs)).map(|mesh| mesh.with_colors(colors))
     }
 }
 
@@ -936,6 +987,29 @@ mod tests {
         assert_eq!(mesh.positions.len(), 18);
         assert_eq!(mesh.bbox_min[0], -6.0);
         assert_eq!(mesh.bbox_max[0], 6.0);
+    }
+
+    #[test]
+    fn preserves_material_and_corner_colors_through_components() {
+        let model = r##"<model xmlns:m="materials"><resources>
+          <basematerials id="7"><base name="red" displaycolor="#FF0000FF"/></basematerials>
+          <m:colorgroup id="8"><m:color color="#00FF00"/><m:color color="#0000FF"/></m:colorgroup>
+          <object id="1" pid="7" pindex="0"><mesh><vertices>
+          <vertex x="0" y="0" z="0"/><vertex x="2" y="0" z="0"/><vertex x="0" y="2" z="0"/>
+          </vertices><triangles><triangle v1="0" v2="1" v3="2"/>
+          <triangle v1="0" v2="2" v3="1" pid="8" p1="0" p2="1"/></triangles></mesh></object>
+          <object id="2"><components><component objectid="1"/></components></object>
+          </resources><build><item objectid="2"/></build></model>"##;
+        let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+        zip.start_file("3D/3dmodel.model", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(model.as_bytes()).unwrap();
+        let mut project = Project::open(zip.finish().unwrap()).unwrap();
+        let mesh = project.load_plate(0).unwrap();
+        assert_eq!(
+            mesh.colors,
+            [1., 0., 0., 1., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 1., 0.]
+        );
     }
 
     #[test]
