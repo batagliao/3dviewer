@@ -105,6 +105,23 @@ h2 { font-size:18px; margin:0 0 18px }
 .close { float:right; font-size:19px; padding:0 7px }
 dialog section,dialog label { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-top:1px solid var(--border); gap:12px }
 dialog select { background:var(--surface); border:1px solid var(--border); padding:6px }
+@supports (appearance:base-select) and selector(select::picker(select)) {
+  select,select::picker(select) { appearance:base-select }
+  dialog select { cursor:pointer; padding-inline:10px; gap:14px }
+  dialog select:hover,dialog select:open { border-color:var(--accent) }
+  dialog select::picker-icon { color:var(--dim) }
+  dialog select:open::picker-icon { transform:rotate(180deg) }
+  select::picker(select) {
+    background:var(--panel); color:var(--fg); border:1px solid var(--border);
+    border-radius:8px; padding:4px; margin-block:4px; box-shadow:0 3px 10px #0003;
+    max-height:min(320px,45vh); overflow-y:auto;
+  }
+  .choice select::picker(select) { width:max-content; min-width:anchor-size(width); max-width:min(360px,90vw) }
+  option { border-radius:5px; padding:7px 10px; cursor:pointer; white-space:normal; overflow-wrap:anywhere }
+  option:checked { background:var(--selected); color:var(--accent) }
+  option:hover,option:focus-visible { background:var(--hover) }
+  option::checkmark { color:var(--accent) }
+}
 dialog input { width:19px; height:19px; accent-color:var(--accent) }
 @container (max-width:900px) {
   .plates { top:66px; left:20px; transform:none; max-width:55% }

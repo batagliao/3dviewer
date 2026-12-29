@@ -1,9 +1,44 @@
 import { flushSync, mount, unmount } from "svelte";
 import { expect, it, vi } from "vitest";
 import { language } from "../lib/i18n";
-import { modal } from "../lib/stores/app";
+import { get } from "svelte/store";
+import { modal, placement, theme } from "../lib/stores/app";
 import { setupPreferences } from "../lib/ui/preferences";
 import Dialogs from "./Dialogs.svelte";
+
+it("changes themes and preserves format choices when auto-orientation is off", async () => {
+  const target = document.createElement("div");
+  document.body.append(target);
+  const originalTheme = get(theme);
+  const originalPlacement = { ...get(placement) };
+  const dialogs = mount(Dialogs, { target });
+  try {
+    target.querySelector("dialog")!.showModal = vi.fn();
+    modal.set("settings");
+    flushSync();
+    target.querySelector<HTMLInputElement>('input[value="light"]')!.click();
+    flushSync();
+    expect(get(theme)).toBe("light");
+    const formats = target.querySelectorAll<HTMLInputElement>(".formats input");
+    formats[2].click();
+    flushSync();
+    expect(get(placement)["3mf"]).toBe(true);
+    const automatic = target.querySelector<HTMLInputElement>("label:has(+ .formats) input")!;
+    automatic.click();
+    flushSync();
+    expect([...formats].every(input => input.disabled)).toBe(true);
+    automatic.click();
+    flushSync();
+    expect(formats[2].checked).toBe(true);
+    expect(formats[2].disabled).toBe(false);
+  } finally {
+    modal.set(null);
+    theme.set(originalTheme);
+    placement.set(originalPlacement);
+    await unmount(dialogs);
+    target.remove();
+  }
+});
 
 it("defaults to English, remembers Portuguese and follows system changes on request", async () => {
   let saved = "{}";
