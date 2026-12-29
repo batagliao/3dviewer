@@ -1,6 +1,6 @@
 * { box-sizing: border-box }
 body {
-  background: radial-gradient(ellipse 65% 540px at center 530px, #17345a, transparent), #090c11;
+  background: radial-gradient(ellipse 55% 500px at 28% 590px, #06456280, transparent), radial-gradient(ellipse 58% 520px at 72% 590px, #29217780, transparent), #080d18;
   color: #f5f8ff;
   margin: auto;
   width: min(92%, 1180px);
@@ -13,13 +13,23 @@ a:hover { color: #90beff }
 .brand { gap: 10px; font-size: 23px; letter-spacing: -1px }
 .outline, .cta { padding: 10px 18px; border: 1px solid #39475c; border-radius: 9px; background: #101722 }
 .hero, #download { text-align: center; padding: 60px 0 }
-small { font: 600 13px monospace; color: #83b8ff; text-transform: uppercase; letter-spacing: 1.5px }
+small { font: 600 13px monospace; color: #50ddf6; text-transform: uppercase; letter-spacing: 1.5px }
 h1, h2 { line-height: 1.08; letter-spacing: -.052em; margin: 18px 0 }
 h1 { font-size: clamp(48px, 6vw, 80px) }
-em { color: #88baff; font-style: normal }
+em { color: #58dfff; font-style: normal }
+@supports (background-clip: text) {
+  em {
+    background: linear-gradient(105deg, #60f4ef, #40baff 52%, #9b8bff);
+    background-clip: text;
+    color: transparent;
+  }
+}
+:focus-visible { outline: 3px solid #63f5ef; outline-offset: 4px }
+header { border-bottom: 1px solid #203047 }
+#download { background: radial-gradient(ellipse at top, #13346a55, transparent 70%) }
 p { color: #b4c1d4; font-size: 20px; max-width: 620px; margin: 0 auto 28px }
 .actions, .links { justify-content: center; gap: 14px; flex-wrap: wrap }
-.cta { background: #91c2ff; color: #091529; border-color: transparent }
+.cta { background: #65e5ff; color: #091529; border-color: transparent }
 .cta:hover { background: #bbdbff; color: #091529 }
 figure {
   margin: 48px auto 0;
@@ -27,7 +37,7 @@ figure {
   border: 1px solid #425573;
   border-radius: 19px;
   padding: 7px;
-  background: #ffffff0a;
+  background: linear-gradient(125deg, #36dff53d, #1786ff12 50%, #7551ff45);
   box-shadow: 0 28px 72px #0007;
   scroll-margin: 24px;
 }
@@ -38,7 +48,7 @@ article { display: flex; flex-direction: column }
 article p { font-size: 17px }
 article a { margin-top: auto; cursor: zoom-in }
 article img { border: 1px solid #354257 }
-article a:hover img { border-color: #88baff }
+article a:hover img { border-color: #58dfff }
 kbd { background: #1d2736; padding: 1px 6px; border: 1px solid #414f65; border-radius: 5px; color: white }
 #download { border-top: 1px solid #28303b }
 #download h2 { font-size: 46px }
@@ -57,7 +67,7 @@ footer p { margin: 10px 0; font-size: inherit }
 footer section { display: grid; align-content: start; gap: 10px }
 footer h2 { margin: 6px 0; font-size: 17px; letter-spacing: -.02em }
 footer section a { width: fit-content; font-weight: 400 }
-footer div a:not(.brand) { color: #91c2ff }
+footer div a:not(.brand) { color: #65e5ff }
 footer a:hover { text-decoration: underline }
 @media(max-width: 830px) {
   footer { grid-template-columns: 1fr 1fr; font-size: 14px }
@@ -88,8 +98,8 @@ footer a:hover { text-decoration: underline }
 }
 #placement h2 { font-size: clamp(34px, 4vw, 54px) }
 #placement p { font-size: 18px }
-#switch-demo { color: #91c2ff; font: inherit; cursor: pointer }
-#face-clip video { aspect-ratio: 1022 / 720 }
+#switch-demo { color: #65e5ff; font: inherit; cursor: pointer }
+#face-clip video { aspect-ratio: 8 / 5 }
 .preview {
   text-align: center;
   background: radial-gradient(ellipse at top, #27364b, #101722);
@@ -110,7 +120,7 @@ footer a:hover { text-decoration: underline }
   font: inherit;
   cursor: pointer;
 }
-.preview button[aria-pressed=true] { color: #091529; background: #91c2ff }
+.preview button[aria-pressed=true] { color: #091529; background: #65e5ff }
 .preview span { display: block; color: #b4c1d4; font-size: 14px; margin-top: 10px }
 @media(max-width: 830px) {
   #placement { grid-template-columns: 1fr; gap: 8px; max-width: 600px; margin: auto }

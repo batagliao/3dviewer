@@ -18,5 +18,5 @@ toggle.addEventListener("click", async () => {
   }
   clip.hidden = !clip.hidden;
   preview.hidden = !clip.hidden;
-  toggle.textContent = clip.hidden ? "Watch face selection · 10s" : "Try the interactive bracket";
+  toggle.textContent = clip.hidden ? "Watch face selection · 9.5s" : "Try the interactive bracket";
 });
