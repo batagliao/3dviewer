@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-8 8 528 528">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
   <title>LightQube</title>
-  <path fill="#305DA8" d="M56 132 248 242 248 490 56 380Z"/>
-  <path fill="#80A9D2" d="M56 132 248 22 440 132 248 242Z"/>
-  <g fill="#467FBC">
-    <path fill="none" stroke="#467FBC" stroke-width="13" d="M248 242 440 132V380L248 490Z M248 242 440 380 M248 490 440 132"/>
-    <circle cx="248" cy="242" r="21"/>
-    <circle cx="440" cy="132" r="21"/>
-    <circle cx="440" cy="380" r="21"/>
-    <circle cx="248" cy="490" r="21"/>
-    <circle cx="344" cy="311" r="21"/>
-  </g>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#63f5ef"/><stop offset="1" stop-color="#09a9ef"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".3" y2="1">
+      <stop stop-color="#169dfb"/><stop offset="1" stop-color="#2443d9"/>
+    </linearGradient>
+    <linearGradient id="indigo" x2=".7" y2="1">
+      <stop stop-color="#2434ae"/><stop offset="1" stop-color="#6955fa"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#indigo)" d="M175 100 227 70v109l-52-30Z"/>
+  <path fill="url(#blue)" d="M29 71v102q0 9 8 14l83 48q8 5 16 0l36-21L81 161V99L29 70Z"/>
+  <path fill="url(#sky)" d="M29 71q1-6 8-10l83-48q8-5 16 0l83 48q7 4 8 10l-52 30-47-27-47 27Z"/>
+  <path fill="url(#sky)" d="m128 120 99 57v55q0 4-4 2l-95-55Z"/>
 </svg>
