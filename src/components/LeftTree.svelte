@@ -5,12 +5,12 @@
   import FolderIcon from "./FolderIcon.svelte";
   import type { FileNode } from "../lib/3d/types";
   import { fileTree, selectedPath, rootPath, status, filter } from "../lib/stores/app";
-  import { listDirectory } from "../lib/fs/tauriFs";
+  import { listDirectory, scanFolders } from "../lib/fs/tauriFs";
   import {
-    insertChildren, toggleExpanded, searchTree, visibleNodes, parentPath, firstChildPath
+    insertChildren, toggleExpanded, SUPPORTED_EXTS, searchTree, visibleNodes, parentPath, firstChildPath
   } from "../lib/fs/tree";
-  import { tick } from "svelte";
-  import { basename, canUseShortcut } from "../lib/ui/preferences";
+  import { tick, onDestroy } from "svelte";
+  import { basename, recursiveSearch, canUseShortcut } from "../lib/ui/preferences";
 
   // Selecting a dir does not load the viewport.
   async function expand(n: FileNode) {
@@ -32,8 +32,44 @@
   function resetFolderFocus(_path: string | null, _root: string) {
     folderFocus = null;
   }
-  $: filtered = searchTree($fileTree, $filter);
+  let extensions: string[] = [];
+  function clearFilters() {
+    filter.set("");
+    extensions = [];
+    search.focus();
+  }
+
+  let scanned: FileNode[] | null = null;
+  let busy = false;
+  let cancel = () => {};
+  onDestroy(() => cancel());
+
+  function scheduleScan(root: string, enabled: boolean, loaded: FileNode[]) {
+    cancel();
+    scanned = null;
+    busy = enabled && !!root;
+    if (!busy) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await scanFolders(root, signal);
+        if (!signal.aborted) scanned = result;
+      } catch (error) {
+        if (!signal.aborted) status.set({ state: "error", message: String(error) });
+      } finally {
+        if (!signal.aborted) busy = false;
+      }
+    }, 300);
+    cancel = () => { clearTimeout(timer); controller.abort(); };
+  }
+
+  $: active = !!$filter.trim() || extensions.length > 0;
+  // Reuse the same directory scan across terms. Refresh it when the tree reloads.
+  $: scheduleScan($rootPath, $recursiveSearch && active, $fileTree);
+  $: filtered = searchTree(scanned ?? $fileTree, $filter, extensions, basename($rootPath));
   $: rows = visibleNodes(filtered);
+  $: count = active ? rows.reduce((total, node) => node.isDir ? total : total + 1, 0) : 0;
   $: cursor = folderFocus ?? $selectedPath;
   $: tabPath = rows.some(r => r.path === cursor) ? cursor : rows[0]?.path;
 
@@ -52,7 +88,7 @@
 
   function clickNode(node: FileNode) {
     select(node.path);
-    if (node.isDir && !$filter.trim()) void expand(node);
+    if (node.isDir && !active) void expand(node);
   }
 
   function keydown(e: KeyboardEvent) {
@@ -61,13 +97,13 @@
     const pos = rows.findIndex(n => n.path === cursor);
     const node = rows[pos];
     if (key === "/") search.focus();
-    else if (key === "escape") filter.set("");
+    else if (key === "escape" && active) clearFilters();
     else if (["arrowdown", "arrowup", "s", "w"].includes(key)) {
       const down = key === "arrowdown" || key === "s";
       const next = pos < 0 ? (down ? 0 : rows.length - 1) : pos + (down ? 1 : -1);
       select(rows[next]?.path ?? null);
     } else if (node && (key === "arrowleft" || key === "a")) {
-      if (node.isDir && node.expanded && !$filter.trim()) void expand(node);
+      if (node.isDir && node.expanded && !active) void expand(node);
       else select(parentPath(filtered, node.path));
     } else if (node?.isDir && (key === "arrowright" || key === "d")) {
       if (!node.expanded) void expand(node);
@@ -80,17 +116,47 @@
 <svelte:window on:keydown={keydown} />
 <aside>
   <Toolbar resetFocus={() => folderFocus = null} />
-  <div class="explorer">
+  <div class="search-panel">
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
       <input type="search" bind:this={search} bind:value={$filter} placeholder={$t.filter}
         aria-label={$t.filterLabel} title={$t.filterTip}
         on:keydown={e => {
-          if (e.key === "Escape") { filter.set(""); search.blur(); e.preventDefault(); }
+          if (e.key === "Escape") {
+            if (active || $filter) clearFilters();
+            else search.blur();
+            e.preventDefault();
+          }
           else if (e.key === "Enter") { search.blur(); select(rows.find(n => !n.isDir)?.path ?? null); }
         }} />
       <kbd>/</kbd>
     </label>
+    <div class="formats">
+      <button aria-pressed={!extensions.length} on:click={() => extensions = []}>{$t.allFormats}</button>
+      {#each [...SUPPORTED_EXTS] as ext}
+        <button aria-pressed={extensions.includes(ext)} on:click={() => {
+          extensions = extensions.includes(ext) ? extensions.filter(e => e !== ext) : [...extensions, ext];
+          if (extensions.length === SUPPORTED_EXTS.size) extensions = [];
+        }}>{ext.toUpperCase()}</button>
+      {/each}
+    </div>
+    <label class="recursive"><input type="checkbox" bind:checked={$recursiveSearch} />{$t.recursive}</label>
+    {#if active}
+      <div class="search-summary">
+        <span class="result-count" role="status">
+          {#if busy}
+            {$t.loading}…
+          {:else if count}
+            {count} {count === 1 ? $t.result : $t.results}
+          {:else}
+            {$t.noResults}
+          {/if}
+        </span>
+        <button on:click={clearFilters}>{$t.clearFilters}</button>
+      </div>
+    {/if}
+  </div>
+  <div class="explorer">
     <h3 title={$rootPath}>{basename($rootPath) || $t.models}</h3>
     {#snippet branch(nodes: FileNode[], depth: number)}
       {#each nodes as n (n.path)}
@@ -119,8 +185,8 @@
     <div role="tree" aria-label={$t.files}>
       {@render branch(filtered, 0)}
     </div>
-    {#if !rows.length}
-      <p>{$filter ? $t.noResults : $rootPath ? $t.empty : $t.browse}</p>
+    {#if !active && !rows.length}
+      <p>{$rootPath ? $t.empty : $t.browse}</p>
     {/if}
   </div>
 </aside>
