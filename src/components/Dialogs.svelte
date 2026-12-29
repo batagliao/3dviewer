@@ -19,7 +19,7 @@
     if (!isTauri()) return;
     automatic = localStorage.getItem("automaticUpdates") !== "false";
     void Promise.all([getVersion(), invoke<boolean>("supports_update")]).then(([current, available]) => {
-      version = current;
+      version = import.meta.env.DEV ? `${current}-dev` : current;
       supported = available;
       if (supported && automatic && import.meta.env.PROD) void checkUpdate(false);
     }).catch(console.error);
@@ -206,7 +206,7 @@
   }
   input.switch:checked { background:var(--accent) }
   input.switch:checked::before { transform:translateX(16px) }
-  .version { color:var(--dim); text-transform:uppercase; font-size:12px; font-weight:600; letter-spacing:1px }
+  .version { color:var(--dim); font-size:12px; font-weight:600; letter-spacing:1px }
   .update { margin-top:14px; border:1px solid var(--accent); padding-inline:16px }
   @media (prefers-reduced-motion:no-preference) {
     input,input::before,.themes label { transition:background-color .15s, transform .15s }

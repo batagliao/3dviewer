@@ -62,18 +62,21 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## Releases
 
-Push a new `v` tag that matches the version in `src-tauri/tauri.conf.json`.
-For example, after setting the version to `0.0.2` and committing it:
+Update the version in `src-tauri/tauri.conf.json`, `package.json`, and
+`src-tauri/Cargo.toml` together with both lockfiles. Run
+`node scripts/check-version.mjs` and merge the bump into `main` before
+tagging the merged commit. For example, for version `0.3.0`:
 
 ```sh
-git tag v0.0.2
-git push origin v0.0.2
+git fetch origin main
+git tag v0.3.0 origin/main
+git push origin v0.3.0
 ```
 
 GitHub Actions uploads a universal macOS `.dmg`, a Windows x64 `-setup.exe`,
 and Linux x64 `.deb` and `.AppImage` packages to a draft release. Publish the
 draft after all three jobs pass. To rerun packaging for a tag that already
-contains this workflow, use `gh workflow run release.yml --ref v0.0.2`.
+contains this workflow, use `gh workflow run release.yml --ref v0.3.0`.
 
 ## Landing page
 
