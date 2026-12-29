@@ -14,9 +14,27 @@ concurrency:
   group: release-${{ inputs.macos_tag || github.ref_name }}
 
 jobs:
+  verify:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && !inputs.macos_tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require a release commit on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::Merge the version bump into main before tagging the release."
+            exit 1
+          }
+      - name: Verify tag and package versions
+        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
+
   bundle:
     name: Bundle ${{ matrix.platform }}
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && !inputs.macos_tag
+    needs: verify
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
