@@ -7,6 +7,7 @@ interface Header {
   bboxMin: [number, number, number];
   bboxMax: [number, number, number];
   positionsLength: number;
+  colorsLength?: number;
   uvsLength: number;
   plates: Array<{ id: string; name: string }>;
 }
@@ -25,11 +26,12 @@ export function decodeNativeMesh(buffer: ArrayBuffer): NativeMesh {
   const dataOffset = Math.ceil(headerEnd / 4) * 4;
   if (headerEnd > buffer.byteLength || dataOffset > buffer.byteLength) throw new Error("Invalid model response header");
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headerLength))) as Header;
-  const { positionsLength, uvsLength } = header;
+  const { positionsLength, uvsLength, colorsLength = 0 } = header;
   if (!Number.isSafeInteger(positionsLength) || positionsLength <= 0 || positionsLength % 9 !== 0 ||
       !Number.isSafeInteger(uvsLength) || uvsLength < 0 ||
       (uvsLength !== 0 && uvsLength !== positionsLength / 3 * 2) ||
-      dataOffset + (positionsLength + uvsLength) * 4 !== buffer.byteLength ||
+      (colorsLength !== 0 && colorsLength !== positionsLength) ||
+      dataOffset + (positionsLength + uvsLength + colorsLength) * 4 !== buffer.byteLength ||
       !Array.isArray(header.plates)) {
     throw new Error("Invalid model response geometry");
   }
@@ -38,6 +40,7 @@ export function decodeNativeMesh(buffer: ArrayBuffer): NativeMesh {
   return {
     mesh: {
       positions,
+      colors: colorsLength ? new Float32Array(buffer, dataOffset + (positionsLength + uvsLength) * 4, colorsLength) : undefined,
       uvs,
       triangleCount: positionsLength / 9,
       vertexCount: positionsLength / 3,

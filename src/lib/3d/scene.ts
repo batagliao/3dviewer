@@ -13,6 +13,7 @@ export interface SceneHandle {
   setTheme: (dark: boolean) => void;
   /** The caller owns geometry and must dispose it after detaching it. */
   setModel: (geo: THREE.BufferGeometry | null) => void;
+  setMaterialColor: (color: string | null) => void;
   setRenderMode: (mode: RenderMode) => void;
   setHelpers: (grid: boolean, axes: boolean) => void;
   screenshot: () => string;
@@ -64,10 +65,19 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   });
   const wireMat = new THREE.MeshBasicMaterial({ wireframe: true, color: 0xf69b49 });
 
+  let override: string | null = null;
+  let darkTheme = true;
   function applyMaterial() {
     if (!mesh) return;
-    if (mode === "wireframe") mesh.material = wireMat;
-    else mesh.material = solidMat; // textured = solid best-effort (STL has no UVs; OBJ/3MF map if parsed later)
+    const material = mode === "wireframe" ? wireMat : solidMat;
+    const original = override === null && mesh.geometry.hasAttribute("color");
+    if (material.vertexColors !== original) {
+      material.vertexColors = original;
+      material.needsUpdate = true;
+    }
+    const fallback = mode === "wireframe" && !darkTheme ? 0x8a4900 : 0xf69b49;
+    material.color.set(override ?? (original ? 0xffffff : fallback));
+    mesh.material = material;
   }
 
   function resize() {
@@ -93,7 +103,13 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
     axes,
     setTheme(dark: boolean) {
       grid.material.opacity = dark ? 0.14 : 0.28;
-      wireMat.color.set(dark ? 0xf69b49 : 0x8a4900);
+      darkTheme = dark;
+      applyMaterial();
+      invalidate();
+    },
+    setMaterialColor(color) {
+      override = color;
+      applyMaterial();
       invalidate();
     },
     setModel(geo: THREE.BufferGeometry | null) {

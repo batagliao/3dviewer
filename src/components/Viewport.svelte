@@ -6,7 +6,8 @@
   import ViewCube from "./ViewCube.svelte";
   import RightProps from "./RightProps.svelte";
   import FileIcon from "./FileIcon.svelte";
-  import { basename, canUseShortcut } from "../lib/ui/preferences";
+  import MaterialColor from "./MaterialColor.svelte";
+  import { basename, canUseShortcut, materialColor } from "../lib/ui/preferences";
   import { createScene } from "../lib/3d/scene";
   import { createControls } from "../lib/3d/controls";
   import { alignFace, analyze } from "../lib/3d/placement";
@@ -374,6 +375,7 @@
           status.set({ state: "empty", message: $t.noFile });
         }
       }),
+      materialColor.subscribe(color => scene.setMaterialColor(color)),
       renderMode.subscribe((mode) => scene.setRenderMode(mode)),
       showGrid.subscribe((visible) => scene.setHelpers(visible, get(showAxes))),
       showAxes.subscribe((visible) => scene.setHelpers(get(showGrid), visible)),
@@ -494,6 +496,7 @@
       <button aria-label={$t.wire} data-tip={$t.wireTip} class:active={$renderMode === "wireframe"} aria-pressed={$renderMode === "wireframe"} on:click={() => renderMode.set("wireframe")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5V17L12 22 2 17V7.5Z M2 7.5 12 13 22 7.5 M12 13V22 M2 17L12 2 22 17"/></svg>
       </button>
+      <MaterialColor />
       <button aria-label={$t.grid} data-tip={$t.gridTip} class:active={$showGrid} aria-pressed={$showGrid} on:click={() => showGrid.set(!$showGrid)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H21V21H3Z M9 3V21 M15 3V21 M3 9H21 M3 15H21"/></svg>
       </button>

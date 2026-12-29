@@ -16,6 +16,7 @@ export interface MeshData {
   /** Active mesh positions in the viewport, or merged positions from standalone adapters. */
   positions: Float32Array;
   normals?: Float32Array;
+  colors?: Float32Array;
   uvs?: Float32Array;
   /** triangle count */
   triangleCount: number;
