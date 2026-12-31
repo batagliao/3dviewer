@@ -1,3 +1,4 @@
+import { FOV, type ViewerCamera } from "./projection";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { RenderMode } from "./types";
@@ -6,7 +7,7 @@ import { placeOnBed } from "./placement";
 export interface SceneHandle {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
-  camera: THREE.PerspectiveCamera;
+  camera: ViewerCamera;
   mesh: THREE.Mesh | null;
   grid: THREE.GridHelper;
   axes: THREE.AxesHelper;
@@ -28,7 +29,7 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   const scene = new THREE.Scene();
   renderer.toneMappingExposure = 0.68;
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
+  let camera: ViewerCamera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 10000);
   camera.up.set(0, 0, 1);
   camera.position.set(65, -100, 92);
 
@@ -84,7 +85,11 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    if (camera instanceof THREE.PerspectiveCamera) camera.aspect = w / h;
+    else {
+      camera.right = camera.top * w / h;
+      camera.left = -camera.right;
+    }
     camera.updateProjectionMatrix();
     invalidate();
   }
@@ -95,7 +100,8 @@ export function createScene(canvas: HTMLCanvasElement, invalidate = () => {}): S
   return {
     renderer,
     scene,
-    camera,
+    get camera() { return camera; },
+    set camera(next: ViewerCamera) { camera = next; },
     get mesh() {
       return mesh;
     },

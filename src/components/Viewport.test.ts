@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import { activeMesh, filter, showAxes, showGrid } from "../lib/stores/app";
 import LeftTree from "./LeftTree.svelte";
 import MaterialColor from "./MaterialColor.svelte";
-import { materialColor } from "../lib/ui/preferences";
+import { materialColor, orthographic } from "../lib/ui/preferences";
 import Viewport from "./Viewport.svelte";
 
 vi.mock("../lib/3d/scene", () => ({
@@ -37,6 +37,29 @@ it("applies a swatch, custom color and reset", async () => {
     materialColor.set(null);
     await unmount(picker);
     target.remove();
+  }
+});
+
+it("toggles projection once per P press and shares state with the button", async () => {
+  const target = document.createElement("div");
+  const viewport = mount(Viewport, { target });
+  const previous = get(activeMesh);
+  try {
+    flushSync();
+    activeMesh.set({ positions: new Float32Array(9), triangleCount: 1, vertexCount: 3,
+      hasUvs: false, sourceFormat: "stl", bboxMin: [0,0,0], bboxMax: [1,1,1] });
+    flushSync();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "p" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "p", repeat: true }));
+    flushSync();
+    const button = target.querySelector<HTMLButtonElement>('[aria-label="Orthographic projection"]')!;
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    button.click();
+    expect(get(orthographic)).toBe(false);
+  } finally {
+    await unmount(viewport);
+    activeMesh.set(previous);
+    orthographic.set(false);
   }
 });
 

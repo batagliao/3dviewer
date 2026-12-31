@@ -1,3 +1,4 @@
+import { FOV, type ViewerCamera } from "./projection";
 import * as THREE from "three";
 import type { MeshData } from "./types";
 
@@ -56,7 +57,7 @@ export function formatBytes(n: number, locale = "en-US"): string {
 
 /** Fit camera so the whole model is visible. */
 export function fitCameraToObject(
-  camera: THREE.PerspectiveCamera,
+  camera: ViewerCamera,
   controls: { target: THREE.Vector3; update: () => void },
   object: THREE.Object3D,
   offset = 1.25
@@ -65,9 +66,12 @@ export function fitCameraToObject(
   const size = box.getSize(new THREE.Vector3()).length();
   const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size, 1e-6);
-  const fov = (camera.fov * Math.PI) / 180;
-  const halfAngle = Math.atan(Math.tan(fov / 2) * Math.min(1, camera.aspect));
+  const ortho = camera instanceof THREE.OrthographicCamera;
+  const aspect = ortho ? camera.right / camera.top : camera.aspect;
+  const fov = ((ortho ? FOV : camera.fov) * Math.PI) / 180;
+  const halfAngle = Math.atan(Math.tan(fov / 2) * Math.min(1, aspect));
   const dist = maxDim * offset / (2 * Math.sin(halfAngle));
+  if (ortho) camera.zoom = camera.top / (dist * Math.tan(fov / 2));
   const dir = camera.position.clone().sub(controls.target).normalize();
   camera.position.copy(center).addScaledVector(dir, dist);
   camera.near = Math.max(dist / 1000, 0.01);

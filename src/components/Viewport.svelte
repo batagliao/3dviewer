@@ -2,12 +2,13 @@
   import { t } from "../lib/i18n";
   import { recentFiles } from "../lib/fs/recentFolders";
   import { onMount } from "svelte";
-  import { Vector3, type BufferGeometry } from "three";
+  import { switchProjection } from '../lib/3d/projection';
+  import { OrthographicCamera, Vector3, type BufferGeometry } from "three";
   import ViewCube from "./ViewCube.svelte";
   import RightProps from "./RightProps.svelte";
   import FileIcon from "./FileIcon.svelte";
   import MaterialColor from "./MaterialColor.svelte";
-  import { basename, canUseShortcut, materialColor } from "../lib/ui/preferences";
+  import { basename, canUseShortcut, materialColor, orthographic } from "../lib/ui/preferences";
   import { createScene } from "../lib/3d/scene";
   import { createControls } from "../lib/3d/controls";
   import { alignFace, analyze } from "../lib/3d/placement";
@@ -291,6 +292,7 @@
     }
     else if (k === "g") showGrid.update(value => !value);
     else if (!$activeMesh || loading) return;
+    else if (k === "p" && !e.repeat) toggleProjection();
     else if (k === "f") fit();
     else if (k === "home") orient();
     else if (k === "i") detailsOpen.update(value => !value);
@@ -366,6 +368,7 @@
     canvas.addEventListener("webglcontextrestored", invalidate);
     document.addEventListener("visibilitychange", schedulePrefetch);
     const unsubs = [
+      orthographic.subscribe(applyProjection),
       plateIndex.subscribe(showPlate),
       modelSelection.subscribe(({ path, explicit }) => {
         clearModel(!!path);
@@ -437,9 +440,29 @@
     reorient(direction.applyAxisAngle(around, angle), up.applyAxisAngle(around, angle));
   }
 
+
+
+  function toggleProjection() {
+    if (!picker) orthographic.update(value => !value);
+  }
+
+  function applyProjection(enabled: boolean) {
+    if (!handle || !controls || enabled === (handle.camera instanceof OrthographicCamera)) return;
+    const camera = switchProjection(handle.camera, controls.target);
+    handle.camera = camera;
+
+    reorient(camera.position.clone().sub(controls.target), camera.up);
+  }
+
   function zoom(scale: number) {
     if (!handle || !controls) return;
     const { camera } = handle;
+    if (camera instanceof OrthographicCamera) {
+      camera.zoom /= scale;
+      camera.updateProjectionMatrix();
+      invalidate();
+      return;
+    }
     const delta = camera.position.clone().sub(controls.target);
     delta.setLength(Math.min(camera.far / 2, Math.max(camera.near * 2, delta.length() * scale)));
     camera.position.copy(controls.target).add(delta);
@@ -490,6 +513,12 @@
       <button data-tip={$t.zoomOut} aria-label={$t.zoomOut} on:click={() => zoom(1.25)}>−</button>
       <button data-tip={$t.zoomIn} aria-label={$t.zoomIn} on:click={() => zoom(.8)}>+</button>
       <i></i>
+      <button aria-label={$t.orthographic} data-tip={($orthographic ? $t.perspective : $t.orthographic) + " (P)"}
+        class:active={$orthographic} aria-pressed={$orthographic} disabled={!!picker} on:click={toggleProjection}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d={$orthographic ? "M3 4H21V20H3Z M3 9H21 M3 15H21" : "M3 3 21 8V16L3 21Z M3 9 21 11 M3 15 21 13"}/>
+        </svg>
+      </button>
       <button aria-label={$t.solid} data-tip={$t.solidTip} class:active={$renderMode === "solid"} aria-pressed={$renderMode === "solid"} on:click={() => renderMode.set("solid")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1 22 6.5 12 12 2 6.5Z M2 8.5 11 13.5V23L2 18Z M13 13.5 22 8.5V18L13 23Z"/></svg>
       </button>
