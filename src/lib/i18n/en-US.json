@@ -135,6 +135,8 @@
   "materialColor": "Material color",
   "customColor": "Custom color",
   "resetColor": "Reset to original",
+  "orthographic": "Orthographic projection",
+  "perspective": "Perspective projection",
   "solidTip": "Show solid model",
   "wire": "Wireframe",
   "wireTip": "Show triangle mesh",

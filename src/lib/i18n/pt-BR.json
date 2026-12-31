@@ -135,6 +135,8 @@
   "materialColor": "Cor do material",
   "customColor": "Cor personalizada",
   "resetColor": "Restaurar original",
+  "orthographic": "Projeção ortográfica",
+  "perspective": "Projeção em perspectiva",
   "solidTip": "Exibir modelo sólido",
   "wire": "Malha",
   "wireTip": "Exibir malha de triângulos",

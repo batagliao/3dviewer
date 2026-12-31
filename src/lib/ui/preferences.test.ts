@@ -1,7 +1,7 @@
 import { get } from "svelte/store";
 import { expect, it, vi } from "vitest";
 import { defaultAxes, defaultGrid, showAxes, showGrid } from "../stores/app";
-import { materialColor, recursiveSearch, setupPreferences } from "./preferences";
+import { materialColor, orthographic, recursiveSearch, setupPreferences } from "./preferences";
 
 it("applies preferences immediately but discards viewport changes on restart", () => {
   let saved = JSON.stringify({ grid: false, axes: true });
@@ -21,10 +21,15 @@ it("applies preferences immediately but discards viewport changes on restart", (
     expect(get(recursiveSearch)).toBe(false);
     materialColor.set("#123abc");
     recursiveSearch.set(true);
+    orthographic.set(true);
     stop();
     materialColor.set(null);
     recursiveSearch.set(false);
+    orthographic.set(false);
     stop = setupPreferences();
+    expect(get(orthographic)).toBe(true);
+    orthographic.set(false);
+    expect(JSON.parse(saved).orthographic).toBe(false);
     expect(get(materialColor)).toBe("#123abc");
     materialColor.set(null);
     expect(JSON.parse(saved).materialColor).toBeNull();

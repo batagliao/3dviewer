@@ -1,8 +1,9 @@
+import type { ViewerCamera } from "./projection";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export function createControls(
-  camera: THREE.PerspectiveCamera,
+  camera: ViewerCamera,
   dom: HTMLElement
 ): OrbitControls {
   const c = new OrbitControls(camera, dom);

@@ -3,6 +3,7 @@ import { derived, writable } from "svelte/store";
 import { showGrid, showAxes, darkMode, startup, theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement } from "../stores/app";
 
 export const materialColor = writable<string | null>(null);
+export const orthographic = writable(false);
 export const recursiveSearch = writable(false);
 const key = "lightqube.settings.v1";
 export const steps = [15, 30, 45, 90];
@@ -15,6 +16,7 @@ export function setupPreferences() {
     if (["dark", "light", "system"].includes(values.theme)) theme.set(values.theme);
     materialColor.set(typeof values.materialColor === "string" && /^#[0-9a-f]{6}$/i.test(values.materialColor) ? values.materialColor : null);
     recursiveSearch.set(values.recursiveSearch === true);
+    orthographic.set(values.orthographic === true);
     const saved = values.startup;
     if (["last", "fixed", "none"].includes(saved?.mode) && typeof saved.folder === "string") {
       startup.set({ mode: saved.mode, folder: saved.folder });
@@ -38,8 +40,8 @@ export function setupPreferences() {
   const stopGrid = defaultGrid.subscribe(showGrid.set);
   const stopAxes = defaultAxes.subscribe(showAxes.set);
   const system = window.matchMedia("(prefers-color-scheme: dark)");
-  const settings = derived([theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement, startup, language, recursiveSearch, materialColor],
-    ([theme, step, keep, grid, axes, placement, startup, language, recursiveSearch, materialColor]) => ({ theme, step, keep, grid, axes, placement, startup, language, recursiveSearch, materialColor }));
+  const settings = derived([theme, rotationStep, keepAngle, defaultGrid, defaultAxes, placement, startup, language, recursiveSearch, materialColor, orthographic],
+    ([theme, step, keep, grid, axes, placement, startup, language, recursiveSearch, materialColor, orthographic]) => ({ theme, step, keep, grid, axes, placement, startup, language, recursiveSearch, materialColor, orthographic }));
   const stop = settings.subscribe(values => {
     darkMode.set(values.theme === "system" ? system.matches : values.theme === "dark");
     try { localStorage.setItem(key, JSON.stringify(values)); } catch { /* Session only. */ }

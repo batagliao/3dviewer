@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from "../lib/i18n";
-  import { Matrix4, type PerspectiveCamera, Vector3 } from "three";
+  import { Matrix4, type Camera, Vector3 } from "three";
 
   export let orient: (direction?: Vector3) => void;
   export let rotate: (axis: number, sign: number) => void;
@@ -20,7 +20,7 @@
   const matrix = new Matrix4();
   // The CSS cube has +Y up and +Z facing forward. World up is +Z, front is -Y.
   const cubeToWorld = new Matrix4().makeRotationX(Math.PI / 2);
-  export function sync(camera: PerspectiveCamera) {
+  export function sync(camera: Camera) {
     // Convert the inverse camera rotation to CSS coordinates (Y down).
     const m = matrix.extractRotation(camera.matrixWorldInverse).multiply(cubeToWorld).elements;
     // Project each face normal onto a light above and left of the camera.

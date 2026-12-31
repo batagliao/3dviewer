@@ -77,6 +77,7 @@
     [$t.tree, "↑ ↓ / W S"], [$t.expand, "← → / A D"],
     [$t.switchPlate, "Page Up / Page Down"], [$t.filter, "/"],
     [$t.fit, "F"], [$t.home, "Home"], [$t.grid, "G"],
+    [$t.orthographic + " / " + $t.perspective, "P"],
     [$t.details, "I"], [$t.rotate, $t.drag], [$t.pan, $t.rightDrag],
     ["Zoom", $t.wheel], [$t.cancel, "Esc"], [$t.clearFilter, "Esc"], [$t.showHelp, "?"]
   ];
