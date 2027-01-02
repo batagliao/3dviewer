@@ -10,6 +10,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "tauri": "tauri",
+    "pretauri:dev": "node scripts/build-step.mjs --dev",
     "tauri:dev": "tauri dev",
     "tauri:dev:linux": "GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri dev"
   },

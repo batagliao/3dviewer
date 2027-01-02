@@ -1,5 +1,6 @@
 mod obj;
 mod stl;
+pub mod step;
 pub mod threemf;
 
 /// Triangle geometry in the same non-indexed layout used by the viewport.

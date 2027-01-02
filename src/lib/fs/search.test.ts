@@ -1,6 +1,16 @@
 import { expect, it } from "vitest";
 import { searchTree, visibleNodes } from "./tree";
 
+it("groups STEP extensions in the button while keeping typed extensions exact", () => {
+  const files = ["cover.STEP", "base.StP", "cover.obj"].map(name => ({
+    name, path: name, isDir: false
+  }));
+  const tree = [{ name: "Assembly", path: "/a", isDir: true, children: files }];
+  expect(visibleNodes(searchTree(tree, "assembly", ["step"])).slice(1)).toEqual(files.slice(0, 2));
+  expect(visibleNodes(searchTree(tree, ".stp", ["step", "obj"])).slice(1)).toEqual([files[1]]);
+  expect(visibleNodes(searchTree(tree, "cover .step")).slice(1)).toEqual([files[0]]);
+});
+
 it("reveals matching files in loaded folders without changing their saved expansion", () => {
   const child = { name: "PECA.stl", path: "/a/PECA.stl", isDir: false };
   const tree = [

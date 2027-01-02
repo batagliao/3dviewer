@@ -73,7 +73,7 @@
   async function choose(folder: boolean) {
     try {
       const path = await open(folder ? { directory: true } :
-        { filters: [{ name: $t.models3d, extensions: ["stl", "obj", "3mf"] }] });
+        { filters: [{ name: $t.models3d, extensions: ["stl", "obj", "3mf", "step", "stp"] }] });
       if (typeof path !== "string") return;
       if (folder) {
         await openFolder(path);

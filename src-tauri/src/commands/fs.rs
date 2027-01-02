@@ -2,7 +2,7 @@ use serde::Serialize;
 use std::fs;
 use std::path::Path;
 
-const SUPPORTED: [&str; 3] = ["stl", "obj", "3mf"];
+const SUPPORTED: [&str; 5] = ["stl", "obj", "3mf", "step", "stp"];
 
 #[derive(Debug, Clone, Serialize)]
 pub struct FileNode {

@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(lightqube_step LANGUAGES CXX)
+find_package(OpenCASCADE CONFIG REQUIRED)
+add_executable(lightqube-step main.cpp)
+target_compile_features(lightqube-step PRIVATE cxx_std_17)
+target_compile_definitions(lightqube-step PRIVATE OCCT_STATIC_BUILD)
+target_include_directories(lightqube-step PRIVATE ${OpenCASCADE_INCLUDE_DIR})
+target_link_libraries(lightqube-step PRIVATE TKDESTEP TKMesh)

@@ -140,9 +140,9 @@
         <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 4 8M3 5v6h6M8 13l4-3 4 3v4l-4 2-4-2z"/></svg>{$t.placement}</h3>
         <label>{$t.autoOpen}<input class="switch" type="checkbox" bind:checked={$placement.automatic} /></label>
         <div class="formats">
-          {#each ["stl", "obj", "3mf"] as ext}
+          {#each ["stl", "obj", "3mf", "step"] as ext}
             <label><input type="checkbox" disabled={!$placement.automatic}
-              bind:checked={$placement[ext as "stl" | "obj" | "3mf"]} />{ext.toUpperCase()}</label>
+              bind:checked={$placement[ext as "stl" | "obj" | "3mf" | "step"]} />{ext.toUpperCase()}</label>
           {/each}
         </div>
         <label>{$t.bed}<input class="switch" type="checkbox" bind:checked={$placement.bed} /></label>
