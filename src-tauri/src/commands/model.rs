@@ -107,13 +107,17 @@ pub async fn begin_model_load(
             .unwrap_or("")
             .to_ascii_lowercase();
         match ext.as_str() {
-            "stl" | "obj" => {
-                let bytes = fs::read(&path).map_err(|e| e.to_string())?;
-                measurement.stage("readMs");
-                let mesh = if ext == "stl" {
-                    model::parse_stl(&bytes)?
+            "stl" | "obj" | "step" | "stp" => {
+                let mesh = if matches!(ext.as_str(), "step" | "stp") {
+                    model::step::parse(Path::new(&path))?
                 } else {
-                    model::parse_obj(&bytes, Path::new(&path))?
+                    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+                    measurement.stage("readMs");
+                    if ext == "stl" {
+                        model::parse_stl(&bytes)?
+                    } else {
+                        model::parse_obj(&bytes, Path::new(&path))?
+                    }
                 };
                 measurement.stage("parseMs");
                 if worker_session.cancelled.load(Ordering::Relaxed) {

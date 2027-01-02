@@ -7,7 +7,8 @@
 
   const e = ext.toLowerCase().replace(".", "");
   const cls =
-    e === "stl" ? "ext-stl" : e === "obj" ? "ext-obj" : e === "3mf" ? "ext-3mf" : "";
+    e === "stl" ? "ext-stl" : e === "obj" ? "ext-obj" : e === "3mf" ? "ext-3mf" :
+    e === "step" || e === "stp" ? "ext-step" : "";
 </script>
 
 <svg
@@ -43,6 +44,9 @@
   }
   .ext-3mf {
     color: #fb923c;
+  }
+  .ext-step {
+    color: #a78bfa;
   }
   :global(.tree-row.selected) svg {
     color: inherit;

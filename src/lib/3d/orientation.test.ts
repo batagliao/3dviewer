@@ -1,6 +1,14 @@
 import { BoxGeometry, Mesh, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { autoEnabled, bestSupport, candidates, Support } from "./orientation";
+
+it("uses the same placement preference for both STEP extensions", () => {
+  const prefs = { automatic: true, stl: true, obj: true, "3mf": false, step: true };
+  expect(autoEnabled("assembly.STEP", prefs)).toBe(true);
+  expect(autoEnabled("assembly.stp", prefs)).toBe(true);
+  expect(autoEnabled("assembly.stp", { ...prefs, step: false })).toBe(false);
+  expect(autoEnabled("assembly.step", { ...prefs, automatic: false })).toBe(false);
+});
 import { alignFace } from "./placement";
 
 it("respects per-format and global preferences", () => {

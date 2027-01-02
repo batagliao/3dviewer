@@ -118,7 +118,7 @@
   "camera": "Camera orientation",
   "homeTip": "Home view (Home)",
   "view": "View",
-  "noModel": "Select a model in the file tree or open an STL, OBJ, or 3MF file.",
+  "noModel": "Select a model in the file tree or open an STL, OBJ, 3MF, or STEP file.",
   "orientError": "Could not orient the model.",
   "detailsTip": "Details (I)",
   "plates": "Print plates",

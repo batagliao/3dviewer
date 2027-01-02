@@ -1,7 +1,8 @@
 import { Vector3 } from "three";
 
-export function autoEnabled(path: string, prefs: { automatic: boolean; stl: boolean; obj: boolean; "3mf": boolean }) {
+export function autoEnabled(path: string, prefs: { automatic: boolean; stl: boolean; obj: boolean; step?: boolean; "3mf": boolean }) {
   const ext = path.split(".").pop()?.toLowerCase();
+  if (ext === "step" || ext === "stp") return prefs.automatic && prefs.step === true;
   return prefs.automatic && (ext === "stl" || ext === "obj" || ext === "3mf") && prefs[ext];
 }
 

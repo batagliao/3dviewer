@@ -118,7 +118,7 @@
   "camera": "Orientação da câmera",
   "homeTip": "Vista inicial (Home)",
   "view": "Vista",
-  "noModel": "Escolha um modelo na árvore ou abra um arquivo STL, OBJ ou 3MF.",
+  "noModel": "Escolha um modelo na árvore ou abra um arquivo STL, OBJ, 3MF ou STEP.",
   "orientError": "Não foi possível orientar o modelo.",
   "detailsTip": "Detalhes (I)",
   "plates": "Placas de impressão",

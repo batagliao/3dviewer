@@ -133,10 +133,10 @@
     </label>
     <div class="formats">
       <button aria-pressed={!extensions.length} on:click={() => extensions = []}>{$t.allFormats}</button>
-      {#each [...SUPPORTED_EXTS] as ext}
+      {#each [...SUPPORTED_EXTS].filter(ext => ext !== "stp") as ext}
         <button aria-pressed={extensions.includes(ext)} on:click={() => {
           extensions = extensions.includes(ext) ? extensions.filter(e => e !== ext) : [...extensions, ext];
-          if (extensions.length === SUPPORTED_EXTS.size) extensions = [];
+          if (extensions.length === SUPPORTED_EXTS.size - 1) extensions = [];
         }}>{ext.toUpperCase()}</button>
       {/each}
     </div>

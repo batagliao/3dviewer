@@ -1,6 +1,6 @@
 import type { FileNode } from "../3d/types";
 
-export const SUPPORTED_EXTS = new Set(["stl", "obj", "3mf"]);
+export const SUPPORTED_EXTS = new Set(["stl", "obj", "3mf", "step", "stp"]);
 
 export function isSupportedFile(name: string): boolean {
   const dot = name.lastIndexOf(".");
@@ -101,7 +101,7 @@ export function searchTree(tree: FileNode[], text: string, selected: string[] = 
         return children.length ? [{ ...node, expanded: true, children }] : [];
       }
       const ext = name.slice(name.lastIndexOf(".") + 1);
-      if (selected.length && !selected.includes(ext)) return [];
+      if (selected.length && !selected.includes(ext === "stp" ? "step" : ext)) return [];
       if (formats.size && !formats.has(ext)) return [];
       return remaining.every(word => name.includes(word)) ? [node] : [];
     });

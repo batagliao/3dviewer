@@ -74,6 +74,8 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      - name: Build native STEP reader
+        run: node scripts/build-step.mjs
       - name: Build and upload release bundles
         uses: tauri-apps/tauri-action@v1
         env:
@@ -86,7 +88,7 @@ jobs:
           releaseName: LightQube ${{ inputs.macos_tag || github.ref_name }}
           releaseDraft: true
           uploadUpdaterJson: true
-          args: ${{ matrix.args }}
+          args: --config src-tauri/tauri.step.conf.json ${{ matrix.args }}
 
   macos-retry:
     if: github.ref == 'refs/heads/main' && startsWith(inputs.macos_tag, 'v')

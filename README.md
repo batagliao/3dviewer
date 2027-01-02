@@ -1,6 +1,6 @@
 # LightQube
 
-**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, and 3MF files before you open your slicer. LightQube runs locally on Windows, macOS, and Linux.
+**Browse 3D models like photos.** Open a folder and use ↑ and ↓ to flip through STL, OBJ, 3MF, and STEP files before you open your slicer. LightQube runs locally on Windows, macOS, and Linux.
 
 LightQube opens in English (US) by default. In **Preferences → Language**, choose **Português (Brasil)** or **Follow System**. Changes take effect immediately and are saved for next time.
 
@@ -32,7 +32,7 @@ LightQube uses Tauri, Svelte, and Three.js.
 
 ```sh
 npm install
-npm run tauri dev
+npm run tauri:dev
 ```
 
 On Wayland (e.g. CachyOS/KDE) WebKitGTK can crash with
@@ -101,6 +101,13 @@ latest release.
 - `src-tauri/src/commands/fs.rs` — `list_directory`, `read_model_bytes`, `get_file_info`
 - `src-tauri/src/commands/model.rs` — background model loading, binary geometry responses, and 3MF plate sessions
 - `src-tauri/src/model/` — Rust STL, OBJ, and 3MF parsers
+
+The `npm run tauri:dev` command prepares the native STEP reader automatically.
+The first run requires Git, CMake and a C++ toolchain to download and compile
+Open CASCADE. Later runs reuse the reader until its build inputs change.
+To test the same sidecar configuration as the installer, run
+`npm run tauri dev -- --config src-tauri/tauri.step.conf.json`.
+This configuration includes the native Open CASCADE reader in the Tauri app.
 
 The Tauri app parses models in Rust. Multi-plate 3MF projects show the first plate
 while the remaining plates load in the background. The JavaScript adapters
